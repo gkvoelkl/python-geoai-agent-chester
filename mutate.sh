@@ -90,6 +90,6 @@ done
 
 printf '\nErgebnis deuten: **überlebende Mutanten** sind Stellen, an denen der Code\n'
 printf 'geändert werden kann, ohne dass ein Test es merkt — dort fehlt eine Zusicherung,\n'
-printf 'nicht unbedingt ein Test. Den Stand in internal/technical-debt.md eintragen.\n'
+printf 'nicht unbedingt ein Test. Den Stand in ToDo.md (Technische Schulden) eintragen.\n'
 printf 'Ueberlebende ansehen: `uvx --from "mutmut<3" mutmut results` bzw. `... show <id>`.\n'
 exit "$failed"

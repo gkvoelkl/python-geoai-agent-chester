@@ -237,7 +237,7 @@ def _unpublished_or_skip(path: Path):
     file — and `./check.sh`, which the README offers a newcomer as the way in, would be
     red for a reason that is not a defect. Absent means "not published here", so skip.
     Found 2026-08-16 while checking publication readiness; the fresh clone was never
-    exercised (`internal/technical-debt.md`, "Reproduzierbarkeit auf fremdem Rechner").
+    exercised (debt section of `ToDo.md`, "Reproduzierbarkeit auf fremdem Rechner").
     """
     if not path.exists():
         pytest.skip(f"{path.name} gehört nicht zur Veröffentlichung — hier nicht prüfbar")
