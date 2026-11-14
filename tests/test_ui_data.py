@@ -54,6 +54,9 @@ def test_the_one_list_carries_roles_prompts_and_maps(tmp_path):
     roles = {d["name"]: d["role"] for d in inv["datasets"]}
     assert roles == {"stops": "input", "zones": "output", "district": None}
     assert inv["prompts"]["p1"]["text"] == "t"
+    by_name = {d["dataset"]: d["name"] for d in inv["datasets"]}
+    assert {(by_name[e["dataset"]], e["role"]) for e in inv["edges"]} == {
+        ("stops", "input"), ("zones", "output")}  # the graph's edges, per prompt
     (m,) = inv["maps"]
     by_key = {d["dataset"]: d["name"] for d in inv["datasets"]}
     assert [by_key[k] for k in m["datasets"]] == ["stops", "zones"]

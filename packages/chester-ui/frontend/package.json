@@ -21,7 +21,9 @@
     "vite": "^7.3.1"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.1.3",
     "@types/d3-scale-chromatic": "^3.1.0",
+    "@xyflow/svelte": "^1.7.1",
     "d3-scale-chromatic": "^3.1.1",
     "dompurify": "^3.4.18",
     "maplibre-gl": "^6.18.0",

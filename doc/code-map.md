@@ -1972,6 +1972,12 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   die Daten außerhalb. Darum `min-w-0` **und** `grid-template-columns: minmax(0, 1fr)`.
   Antworten werden als Markdown gerendert und mit
   DOMPurify bereinigt (Modellausgabe ist ungeprüfter Text). Tests: `tests/test_ui_chat.py`.
+  **Zusammenhang** (Phase UI.4, `GraphView.svelte`): Umschalter „Karte | Zusammenhang“ über
+  der Karte; Knoten Prompt/Daten/Karte, Kanten Input → Prompt → Output (mit dem Werkzeug
+  beschriftet) und Prompt → Karte, Daten → Karte; Anordnung von links nach rechts mit
+  `dagre`, gezeichnet mit Svelte Flow. Die Kanten kommen **je Prompt** aus `/api/inventory`
+  (`edges`) — ein Layer kann Output des einen und Input des nächsten Prompts sein. Ein Klick
+  wählt wie die Liste; Auswahl und Nachbarn bleiben hell, der Graph zoomt auf sie.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit
   (UTC), Werkzeug, Ausgang (`ok` · `fail` = `ok: false` · `error` · `invalid`), Dauer,

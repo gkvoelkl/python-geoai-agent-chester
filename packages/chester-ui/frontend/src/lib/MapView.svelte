@@ -175,7 +175,7 @@
 <div class="relative h-full w-full">
   <div bind:this={container} class="h-full w-full"></div>
   {#if note}
-    <div class="absolute left-3 top-3 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">{note}</div>
+    <div class="absolute left-3 top-12 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">{note}</div>
   {/if}
   <div class="absolute bottom-8 right-3 flex flex-col items-end gap-2">
   {#if legend}

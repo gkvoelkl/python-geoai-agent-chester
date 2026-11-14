@@ -68,8 +68,12 @@ def inventory(workspace: str) -> dict[str, Any]:
              "datasets": [key_of[os.path.realpath(p)] for p in m["layers"]
                           if os.path.realpath(p) in key_of]}
             for m in graph.maps.values()]
+    # Per prompt, not per dataset: one layer can be one prompt's output and the next one's input.
+    edges = [{"prompt": e["prompt"], "dataset": key_of[os.path.realpath(e["path"])],
+              "role": e["role"], "tool": e["tool"]}
+             for e in graph.edges if os.path.realpath(e["path"]) in key_of]
     return {"datasets": datasets, "maps": [m for m in maps if m["datasets"]],
-            "prompts": graph.prompts}
+            "prompts": graph.prompts, "edges": edges}
 
 
 def _row(workspace: str, key: str) -> dict:

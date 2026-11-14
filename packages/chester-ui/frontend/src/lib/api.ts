@@ -58,10 +58,18 @@ export interface Prompt {
   answer?: string
 }
 
+export interface Edge {
+  prompt: string
+  dataset: string
+  role: 'input' | 'output'
+  tool: string
+}
+
 export interface Inventory {
   datasets: Dataset[]
   maps: MapEntry[]
   prompts: Record<string, Prompt>
+  edges: Edge[]
 }
 
 export interface FeatureCollection {

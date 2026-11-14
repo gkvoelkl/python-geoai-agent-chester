@@ -19,6 +19,7 @@ export const ui = $state({
   feature: null as number | null,
   filter: '' as string,
   tab: 'data' as 'data' | 'prompts',
+  view: 'map' as 'map' | 'graph',
 })
 
 export function datasetByKey(key: string | null): Dataset | undefined {
