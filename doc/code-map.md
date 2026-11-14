@@ -230,6 +230,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   `coder.effective_config` schreibt `.chester/<name>.code.json` mit Telegram aus),
   Gateway + Dashboard, Test-Bench. `dashboard.py` und `test_app.py` zeigen „Chester-Code"
   bei `CHESTER_AGENT=code`; `./test.sh --code` übergibt an `test_code.sh`.
+- `start_ui.sh` — startet ein Gateway (`--code`/`--team`, sonst der Agent) und die eigene
+  Oberfläche zusammen; ein Gateway, das schon auf seinem Port läuft, wird mitbenutzt, und
+  Strg-C beendet nur, was das Skript selbst gestartet hat. `./start.sh` (Dashboard) bleibt.
 - `ui.py` — startet die **eigene Oberfläche** (Phase UI, Paket chester-ui) auf
   `http://127.0.0.1:8800` (`--port`, `--open`, `--workspace`). Liest nur den Workspace,
   braucht keinen laufenden Agenten; der Chat neben der Karte (UI.3) spricht später über HTTP
@@ -1954,8 +1957,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   unter `geocache/_ui_previews/` — das `_` hält sie aus dem Inventar; das Original bleibt
   unberührt. Eine Kopie ohne Original löscht der nächste Aufbau, sie geht also mit dem
   Cache. Kacheln über `rio-tiler` (~80 ms): ein Band zwischen 2. und 98. Perzentil mit der
-  Farbskala `terrain`, ab drei Bändern RGB (`uint16` je Band gestreckt). Routen
-  `/api/raster`, `/api/tiles/{z}/{x}/{y}.png`. Tests: `tests/test_ui_rasters.py`.
+  Farbskala `terrain`, ab drei Bändern RGB (`uint16` je Band gestreckt). `value()` liest den
+  Wert unter dem Mauszeiger aus dem **Original**, nicht aus der umprojizierten Kopie. Routen
+  `/api/raster`, `/api/tiles/{z}/{x}/{y}.png`, `/api/value`. Tests: `tests/test_ui_rasters.py`.
 - `chester/ui/chat.py` (chester-ui, Phase UI.3) — der Chat neben Karte und Tabelle, ein
   **Durchgriff** auf ein laufendes Gateway: `POST /api/chat` leitet an SelmaKits
   `/webchat/stream` weiter (SSE: `chunk`, `tool`, `tool_result`, `done`, `error`), Byte für

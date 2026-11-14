@@ -78,3 +78,20 @@ def test_vectors_and_unknown_keys_are_refused(tmp_path):
     ws, _key = _dem(tmp_path)
     with pytest.raises(data.UnknownDataset):
         rasters.prepare(ws, "../../etc/passwd")
+
+
+def test_the_value_under_the_cursor_is_the_original_cell(tmp_path):
+    """Read from the original, not the resampled copy: the slope's own number comes back."""
+    from rasterio.warp import transform
+
+    ws, key = _dem(tmp_path)
+
+    def at(x: float, y: float) -> dict:
+        (lon,), (lat,) = transform("EPSG:25832", "EPSG:4326", [x], [y])
+        return rasters.value(ws, key, lon, lat)
+
+    # column 100 of the slope (2 m cells from x=726000), any row below the nodata corner
+    expected = float(np.linspace(330, 450, 200, dtype="float32")[100])
+    assert at(726000 + 2 * 100 + 1, 5432000 - 2 * 100 - 1)["values"] == [round(expected, 3)]
+    assert at(726001, 5431999)["values"] == []  # the nodata corner
+    assert at(700000, 5400000)["values"] == []  # outside the raster

@@ -249,10 +249,13 @@ uv run gateway.py                      # nur das Backend
 uv run streamlit run dashboard.py      # nur die Oberfläche (das Backend muss laufen)
 ```
 
-**Neue Oberfläche (im Aufbau):** `uv run ui.py --open` zeigt alle Daten im Cache auf einer
-Karte und als Tabelle, getrennt nach Input (aus Connectoren) und Output (von Prompts
-berechnet), dazu die Karten, die mehrere Daten bündeln, und den Prompt, aus dem sie
-entstanden — unter `http://127.0.0.1:8800`. Sie braucht keinen laufenden Agenten.
+**Neue Oberfläche (im Aufbau):** `./start_ui.sh` startet das Backend und die eigene
+Oberfläche unter `http://127.0.0.1:8800` (`--code` oder `--team` für die anderen Agenten;
+läuft das Backend schon, wird es mitbenutzt). Sie zeigt alle Daten im Cache auf einer Karte
+und als Tabelle, getrennt nach Input (aus Connectoren) und Output (von Prompts berechnet),
+dazu die Karten, die mehrere Daten bündeln, die bisherigen Prompts mit ihren Antworten und
+den Zusammenhang als Graph; rechts ein Chat mit Chester. Nur zum Ansehen des Caches genügt
+`uv run ui.py --open` — ohne laufenden Agenten.
 
 ## Ansicht in QGIS Desktop
 

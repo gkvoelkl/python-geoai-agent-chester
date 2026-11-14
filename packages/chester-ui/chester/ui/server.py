@@ -103,6 +103,10 @@ def _data_routes(app: FastAPI, workspace: str) -> None:
         info = _guarded(rasters.prepare, key)
         return {k: v for k, v in info.items() if k not in ("preview", "source")}
 
+    @app.get("/api/value")
+    def value(key: str, lon: float, lat: float) -> dict:
+        return _guarded(rasters.value, key, lon, lat)
+
     @app.get("/api/tiles/{z}/{x}/{y}.png")
     def tile(z: int, x: int, y: int, key: str = Query(...)) -> Response:
         png = _guarded(rasters.tile, key, z, x, y)

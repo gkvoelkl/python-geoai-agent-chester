@@ -131,3 +131,25 @@ def tile(workspace: str, key: str, z: int, x: int, y: int) -> bytes | None:
     if info["kind"] == "rgb":
         return img.render(img_format="PNG")
     return img.render(img_format="PNG", colormap=cmap.get(COLORMAP))
+
+
+def value(workspace: str, key: str, lon: float, lat: float) -> dict:
+    """The raster's values at a WGS84 point, read from the **original**, not the display copy.
+
+    The copy is reprojected and resampled for viewing; a number under the cursor should be the
+    measured one. ``values`` is empty outside the raster or on nodata.
+    """
+    import rasterio
+    from rasterio.warp import transform
+
+    src = _source(workspace, key)
+    with rasterio.open(src) as ds:
+        (x,), (y,) = transform("EPSG:4326", ds.crs, [lon], [lat])
+        row, col = ds.index(x, y)
+        if not (0 <= row < ds.height and 0 <= col < ds.width):
+            return {"values": []}
+        window = rasterio.windows.Window(col, row, 1, 1)
+        cell = ds.read(window=window, masked=True)[:, 0, 0]
+    if np.ma.is_masked(cell) and cell.mask.all():
+        return {"values": []}
+    return {"values": [round(float(v), 3) for v in cell.filled(np.nan)]}

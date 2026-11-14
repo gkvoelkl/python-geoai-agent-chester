@@ -17,6 +17,9 @@
   let container: HTMLDivElement
   let map: MapLibre | undefined
   let ready = $state(false)
+  // The value under the cursor, for the raster on show — read from the original file.
+  let probe = $state<{ name: string; text: string } | null>(null)
+  let probeAt = 0
   let legend = $state<{ title: string; rows: { colour: string; label: string }[] } | null>(null)
   let note = $state('')
   // MapLibre reports Multi* either singular or plural depending on the version — match both.
@@ -33,6 +36,18 @@
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
     map.on('load', () => (ready = true))
+    map.on('mousemove', (e) => {
+      const key = shownKeys().find((k) => datasetByKey(k)?.kind === 'raster')
+      const now = Date.now()
+      if (!key || now - probeAt < 120) return
+      probeAt = now
+      api.value(key, e.lngLat.lng, e.lngLat.lat).then((r) => {
+        const fmt = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 2 })
+        probe = { name: datasetByKey(key)?.name ?? key,
+                  text: r.values.length ? r.values.map(fmt).join(' · ') : 'kein Wert' }
+      }, () => (probe = null))
+    })
+    map.on('mouseout', () => (probe = null))
     // MapLibre follows window resizes only. The header above the map changes height with the
     // selection (a prompt adds a line), and a stale canvas size put fitBounds beside the data —
     // an empty map at 50 m scale (2026-11-14). Watch the container instead.
@@ -176,6 +191,11 @@
   <div bind:this={container} class="h-full w-full"></div>
   {#if note}
     <div class="absolute left-3 top-12 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">{note}</div>
+  {/if}
+  {#if probe}
+    <div class="absolute bottom-11 left-3 rounded-md bg-panel/90 px-2.5 py-1 text-xs tabular-nums shadow">
+      <span class="text-faint">{probe.name}:</span> <span class="font-medium text-ink">{probe.text}</span>
+    </div>
   {/if}
   <div class="absolute bottom-8 right-3 flex flex-col items-end gap-2">
   {#if legend}

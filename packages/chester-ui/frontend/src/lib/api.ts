@@ -106,6 +106,8 @@ export const api = {
   geojson: (key: string) => get<FeatureCollection>('/api/geojson', { key }),
   table: (key: string) => get<Table>('/api/table', { key }),
   raster: (key: string) => get<RasterInfo>('/api/raster', { key }),
+  value: (key: string, lon: number, lat: number) =>
+    get<{ values: number[] }>('/api/value', { key, lon: String(lon), lat: String(lat) }),
   classes: (key: string, s: MapStyle) =>
     get<Classes | null>('/api/classes', { key, column: s.column, scheme: s.scheme, k: String(s.k) }),
   tileUrl: (key: string) => `${location.origin}/api/tiles/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
