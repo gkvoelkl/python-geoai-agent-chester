@@ -1943,6 +1943,16 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Falle: MapLibre 6 lädt seinen Worker als eigenes Modul — ohne `setWorkerUrl` und
   `?worker&url` bleibt die Karte grau („Worker failed to load“). Tests:
   `tests/test_ui_data.py`, `tests/test_ui_frontend.py`.
+- `chester/ui/rasters.py` (chester-ui) — Rasterkacheln für die Karte. Chesters Raster sind
+  für die Analyse geschrieben, nicht zum Ansehen: das DGM1 von Regensburg (gemessen
+  2026-11-14) hat 630 MB float32 in Streifen von zwei Zeilen, **ohne Übersichten** — jede
+  Kachel bei kleinem Maßstab läse die ganze Datei. Darum je Raster einmal eine
+  **Anzeigekopie** (COG im Web-Mercator-Kachelschema mit Übersichten, ~20 s für das DGM1)
+  unter `geocache/_ui_previews/` — das `_` hält sie aus dem Inventar; das Original bleibt
+  unberührt. Eine Kopie ohne Original löscht der nächste Aufbau, sie geht also mit dem
+  Cache. Kacheln über `rio-tiler` (~80 ms): ein Band zwischen 2. und 98. Perzentil mit der
+  Farbskala `terrain`, ab drei Bändern RGB (`uint16` je Band gestreckt). Routen
+  `/api/raster`, `/api/tiles/{z}/{x}/{y}.png`. Tests: `tests/test_ui_rasters.py`.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit
   (UTC), Werkzeug, Ausgang (`ok` · `fail` = `ok: false` · `error` · `invalid`), Dauer,

@@ -7,7 +7,7 @@
   // only when asked. Without this: "Worker failed to load" and an empty grey map (2026-11-14).
   import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
   import { onMount } from 'svelte'
-  import { api, type FeatureCollection } from './api'
+  import { api, type FeatureCollection, type RasterInfo } from './api'
   import { PALETTE, datasetByKey, shownKeys, ui } from './state.svelte'
 
   const DARK = window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -36,7 +36,7 @@
 
   function clear() {
     for (const id of drawn) {
-      for (const suffix of ['-fill', '-line', '-point']) {
+      for (const suffix of ['-fill', '-line', '-point', '-raster']) {
         if (map!.getLayer(id + suffix)) map!.removeLayer(id + suffix)
       }
       if (map!.getSource(id)) map!.removeSource(id)
@@ -70,6 +70,26 @@
     drawn.push(id)
   }
 
+  // The first view of a raster builds its display copy on the server (~20 s for a 630 MB
+  // DEM, once); until then the outline stands in and the note says why.
+  async function addRaster(id: string, key: string, bbox: [number, number, number, number] | null,
+                           colour: string) {
+    if (bbox) addLayer(id + '-outline', key, bboxFeature(bbox), colour, true)
+    note = 'Rastervorschau wird berechnet (einmalig)…'
+    let info: RasterInfo
+    try { info = await api.raster(key) } catch (err) { note = String(err); return }
+    if (!map || map.getSource(id)) return
+    map.addSource(id, { type: 'raster', tiles: [api.tileUrl(key)], tileSize: 256,
+                        minzoom: Math.max(0, info.minzoom - 4), maxzoom: info.maxzoom,
+                        ...(bbox ? { bounds: bbox } : {}) })
+    const below = drawn.find((d) => map!.getLayer(d + '-fill'))
+    map.addLayer({ id: id + '-raster', type: 'raster', source: id, paint: { 'raster-opacity': 0.85 } },
+                 below ? below + '-fill' : undefined)
+    drawn.push(id)
+    note = info.kind === 'rgb' ? '' :
+      `Werte ${info.min.toLocaleString('de-DE')} – ${info.max.toLocaleString('de-DE')} (2.–98. Perzentil), Farbskala terrain`
+  }
+
   function bboxFeature(b: [number, number, number, number]) {
     const [w, s, e, n] = b
     return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {},
@@ -86,8 +106,8 @@
       const colour = PALETTE[i % PALETTE.length]
       if (d.extent_wgs84) bounds.extend(d.extent_wgs84 as LngLatBoundsLike)
       if (d.kind === 'raster') {
-        if (d.extent_wgs84) addLayer(`ds${i}`, key, bboxFeature(d.extent_wgs84), colour, true)
-        note = 'Raster: vorerst nur der Umriss — die Kacheln kommen mit rio-tiler.'
+        await addRaster(`ds${i}`, key, d.extent_wgs84, colour)
+        if (keys !== currentKeys) return
         continue
       }
       let fc = cache.get(key)

@@ -4,8 +4,10 @@ FastAPI, decided 2026-11-14 together with the Svelte 5 frontend in ``../frontend
 frontend is built into ``frontend/dist`` and **checked in**, so running Chester's UI needs
 ``uv sync`` and nothing else — Node only for whoever works on the frontend.
 
-Routes: ``/api/inventory`` (the one list), ``/api/geojson?key=…``, ``/api/table?key=…``;
-everything else is the frontend. Started by ``ui.py`` at the repository root.
+Routes: ``/api/inventory`` (the one list), ``/api/geojson?key=…``, ``/api/table?key=…``,
+``/api/raster?key=…`` (builds the display copy, ``chester.ui.rasters``) and
+``/api/tiles/{z}/{x}/{y}.png?key=…``; everything else is the frontend. Started by ``ui.py``
+at the repository root.
 """
 
 from __future__ import annotations
@@ -13,10 +15,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from chester.ui import data
+from chester.ui import data, rasters
 
 #: The built frontend — next to this package, not inside the namespace package.
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -27,16 +29,31 @@ _NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>Chester</title>
 <code>packages/chester-ui/frontend</code>.</p>"""
 
 
+def _http(fn, workspace: str, *args):
+    """``fn(workspace, *args)``, its refusals as HTTP errors: unknown key 404, wrong kind 422."""
+    try:
+        return fn(workspace, *args)
+    except data.UnknownDataset as exc:
+        raise HTTPException(404, f"no dataset {exc.args[0]!r} in the cache") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def _mount_frontend(app: FastAPI) -> None:
+    if (DIST / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")
+        return
+
+    @app.get("/", response_class=HTMLResponse)
+    def not_built() -> str:
+        return _NOT_BUILT
+
+
 def create_app(workspace: str) -> FastAPI:
     app = FastAPI(title="Chester UI", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
     def _guarded(fn, *args):
-        try:
-            return fn(workspace, *args)
-        except data.UnknownDataset as exc:
-            raise HTTPException(404, f"no dataset {exc.args[0]!r} in the cache") from exc
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
+        return _http(fn, workspace, *args)
 
     @app.get("/api/inventory")
     def inventory() -> dict:
@@ -50,11 +67,17 @@ def create_app(workspace: str) -> FastAPI:
     def table(key: str = Query(...), offset: int = 0, limit: int = data.MAX_ROWS) -> dict:
         return _guarded(data.table, key, offset, limit)
 
-    if (DIST / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")
-    else:
-        @app.get("/", response_class=HTMLResponse)
-        def not_built() -> str:
-            return _NOT_BUILT
+    @app.get("/api/raster")
+    def raster(key: str = Query(...)) -> dict:
+        info = _guarded(rasters.prepare, key)
+        return {k: v for k, v in info.items() if k not in ("preview", "source")}
 
+    @app.get("/api/tiles/{z}/{x}/{y}.png")
+    def tile(z: int, x: int, y: int, key: str = Query(...)) -> Response:
+        png = _guarded(rasters.tile, key, z, x, y)
+        if png is None:
+            return Response(status_code=204)
+        return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=3600"})
+
+    _mount_frontend(app)
     return app

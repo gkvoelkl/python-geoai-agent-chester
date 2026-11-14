@@ -55,6 +55,14 @@ export interface FeatureCollection {
   truncated: boolean
 }
 
+export interface RasterInfo {
+  kind: 'single' | 'rgb'
+  min: number
+  max: number
+  minzoom: number
+  maxzoom: number
+}
+
 export interface Table {
   columns: string[]
   rows: ({ _id: number } & Record<string, unknown>)[]
@@ -73,4 +81,6 @@ export const api = {
   inventory: () => get<Inventory>('/api/inventory'),
   geojson: (key: string) => get<FeatureCollection>('/api/geojson', { key }),
   table: (key: string) => get<Table>('/api/table', { key }),
+  raster: (key: string) => get<RasterInfo>('/api/raster', { key }),
+  tileUrl: (key: string) => `${location.origin}/api/tiles/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
 }
