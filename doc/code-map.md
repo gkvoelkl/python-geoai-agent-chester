@@ -1575,7 +1575,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Connector sind *Input* eines Prompts (Sidecar `source: connector/…`), berechnete Daten
   sein *Output*, gelesene Daten ebenfalls Input; `render_map` legt eine Karte mit ihren
   Layern an und mit ihrer Gestaltung (`style`: `column`, `scheme`, `k`, `cmap`), damit die
-  Oberfläche sie so einfärbt wie Chester statt einfarbig. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
+  Oberfläche sie so einfärbt wie Chester statt einfarbig. Der Prompt trägt seine **Antwort**
+  (`answer`, höchstens 8000 Zeichen; bei Abbruch der Grund) — so zeigt die Oberfläche den
+  Verlauf nach einem Neuladen, ohne SelmaKits Sitzungen zu lesen, und er geht mit dem Cache. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
   und mit ihm weg**. `load()` behält nur, was noch auf der Platte liegt — eine Relation geht
   mit ihren Daten, ein Prompt ohne Daten, eine Karte ohne Layer. Darum braucht `geocache.py`
   keinen Haken für TTL, `rm`, `--prune` oder Löschen von Hand. Liest Pfade **nicht** über
@@ -1963,7 +1965,12 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   sondern über Cache und Relationen: nach `done` lädt das Frontend die Liste neu und wählt
   die neue Karte oder den letzten Output. Eine Karte mit `style` färbt die Oberfläche nach
   denselben Klassen (`/api/classes`, mapclassify wie `render_map`) und derselben Farbskala
-  (`d3-scale-chromatic`, Namen wie bei matplotlib). Antworten werden als Markdown gerendert und mit
+  (`d3-scale-chromatic`, Namen wie bei matplotlib). Verlauf und Prompt-Liste (Reiter
+  „Prompts“) kommen aus den Relationen; ein Prompt zeigt seine Daten, Outputs zuerst. Falle
+  im Layout: Ein Rasterelement wird so breit wie sein breitester Inhalt — eine Tabelle mit
+  40 Spalten machte die Karte 3000 px breit hinter 750 px Fenster, `fitBounds` zentrierte
+  die Daten außerhalb. Darum `min-w-0` **und** `grid-template-columns: minmax(0, 1fr)`.
+  Antworten werden als Markdown gerendert und mit
   DOMPurify bereinigt (Modellausgabe ist ungeprüfter Text). Tests: `tests/test_ui_chat.py`.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit

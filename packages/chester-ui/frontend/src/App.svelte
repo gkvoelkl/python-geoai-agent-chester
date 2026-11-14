@@ -41,7 +41,12 @@
 
   <Sidebar />
 
-  <main class="grid min-h-0" style="grid-template-rows: auto 3fr 2fr">
+  <!-- Both bounds are needed: min-w-0 keeps <main> in its column, and the explicit
+       minmax(0, 1fr) keeps its own single column from growing to the widest content. Without
+       the second, a 40-column table made the map 3000 px wide behind a 750 px window, and
+       fitBounds centred the data off screen (2026-11-14). -->
+  <main class="grid min-h-0 min-w-0 overflow-hidden"
+        style="grid-template-rows: auto 3fr 2fr; grid-template-columns: minmax(0, 1fr)">
     <div><Details /></div>
     <div class="min-h-0"><MapView /></div>
     <div class="min-h-0"><TableView /></div>

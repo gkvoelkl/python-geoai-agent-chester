@@ -33,7 +33,12 @@
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
     map.on('load', () => (ready = true))
-    return () => map?.remove()
+    // MapLibre follows window resizes only. The header above the map changes height with the
+    // selection (a prompt adds a line), and a stale canvas size put fitBounds beside the data —
+    // an empty map at 50 m scale (2026-11-14). Watch the container instead.
+    const resize = new ResizeObserver(() => map?.resize())
+    resize.observe(container)
+    return () => { resize.disconnect(); map?.remove() }
   })
 
   function clear() {

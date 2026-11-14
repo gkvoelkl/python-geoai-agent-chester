@@ -55,6 +55,7 @@ export interface Prompt {
   text: string
   agent: string
   model: string
+  answer?: string
 }
 
 export interface Inventory {

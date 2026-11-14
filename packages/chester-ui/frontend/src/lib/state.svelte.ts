@@ -6,6 +6,7 @@ import type { Dataset, Inventory, MapEntry } from './api'
 export type Selection =
   | { kind: 'dataset'; key: string }
   | { kind: 'map'; id: string }
+  | { kind: 'prompt'; id: string }
   | null
 
 export const ui = $state({
@@ -17,6 +18,7 @@ export const ui = $state({
   /** Row index = feature id within `focus`. */
   feature: null as number | null,
   filter: '' as string,
+  tab: 'data' as 'data' | 'prompts',
 })
 
 export function datasetByKey(key: string | null): Dataset | undefined {
@@ -32,7 +34,25 @@ export function shownKeys(): string[] {
   const s = ui.selection
   if (!s) return []
   if (s.kind === 'dataset') return [s.key]
+  if (s.kind === 'prompt') return promptKeys(s.id)
   return mapById(s.id)?.datasets ?? []
+}
+
+/** A prompt's data: what it computed first, then what it fetched or read. */
+export function promptKeys(id: string): string[] {
+  const mine = (ui.inventory?.datasets ?? []).filter((d) => d.prompts.includes(id))
+  return [...mine.filter((d) => d.role === 'output'), ...mine.filter((d) => d.role !== 'output')]
+    .map((d) => d.dataset)
+}
+
+export function promptsNewestFirst() {
+  return Object.values(ui.inventory?.prompts ?? {}).sort((a, b) => b.ts.localeCompare(a.ts))
+}
+
+export function selectPrompt(id: string) {
+  ui.selection = { kind: 'prompt', id }
+  ui.focus = promptKeys(id)[0] ?? null
+  ui.feature = null
 }
 
 export function selectDataset(key: string) {

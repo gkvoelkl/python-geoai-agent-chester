@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { markdown } from './markdown'
-  import { selectDataset, selectMap, ui } from './state.svelte'
+  import { promptsNewestFirst, selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
 
   interface Agent { kind: string; label: string; port: number; up: boolean }
   interface Step { name: string; ok: boolean | null }
-  interface Turn { prompt: string; answer: string; steps: Step[]; error: string; busy: boolean }
+  interface Turn { prompt: string; answer: string; steps: Step[]; error: string; busy: boolean;
+                   started: string }
 
   let { onTurnDone }: { onTurnDone: () => Promise<void> } = $props()
 
@@ -15,6 +16,14 @@
   let turns = $state<Turn[]>([])
   let log: HTMLDivElement | undefined = $state()
   const busy = $derived(turns.some((t) => t.busy))
+  // The conversation so far comes from the cache (prompt + answer in the relations), so it
+  // survives a reload — and leaves with the cache, like the data it produced.
+  const history = $derived(promptsNewestFirst().slice().reverse())
+
+  function when(ts: string): string {
+    return new Date(ts).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short',
+                                                  timeZone: 'Europe/Berlin' })
+  }
 
   async function loadAgents() {
     agents = await (await fetch('/api/agents')).json()
@@ -26,6 +35,7 @@
   function scrollDown() {
     queueMicrotask(() => log && (log.scrollTop = log.scrollHeight))
   }
+  $effect(() => { if (history.length) scrollDown() })
 
   function apply(turn: Turn, event: Record<string, unknown>) {
     if (event.type === 'chunk') turn.answer += String(event.text ?? '')
@@ -52,7 +62,7 @@
     const prompt = text.trim()
     if (!prompt || busy) return
     text = ''
-    turns.push({ prompt, answer: '', steps: [], error: '', busy: true })
+    turns.push({ prompt, answer: '', steps: [], error: '', busy: true, started: new Date().toISOString() })
     const turn = turns[turns.length - 1]
     scrollDown()
     try {
@@ -80,6 +90,10 @@
     }
     turn.busy = false
     await onTurnDone()
+    // Recorded in the cache now? Then the history shows it; a run without data stays live.
+    if (history.some((p) => p.text === turn.prompt && p.ts >= turn.started.slice(0, 19))) {
+      turns.splice(turns.indexOf(turn), 1)
+    }
     selectNewest()
     loadAgents()
   }
@@ -100,7 +114,15 @@
   </div>
 
   <div class="flex-1 space-y-4 overflow-y-auto p-3 text-sm" bind:this={log}>
-    {#if !turns.length}
+    {#each history as p (p.id)}
+      <button class="ml-6 block w-[calc(100%-1.5rem)] rounded-lg bg-selected px-3 py-2 text-left"
+              onclick={() => selectPrompt(p.id)} title="Daten dieses Prompts zeigen">
+        {p.text}
+        <span class="mt-0.5 block text-[0.7rem] text-faint">{when(p.ts)} · {p.agent}</span>
+      </button>
+      {#if p.answer}<div class="answer leading-relaxed">{@html markdown(p.answer)}</div>{/if}
+    {/each}
+    {#if !turns.length && !history.length}
       <p class="text-faint">Frag Chester nach Geodaten — was er holt und rechnet, erscheint links in der
         Liste und auf der Karte.</p>
       {#if !agents.some((a) => a.up)}

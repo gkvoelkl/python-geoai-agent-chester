@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Dataset } from './api'
-  import { ui, selectDataset, selectMap } from './state.svelte'
+  import { promptKeys, promptsNewestFirst, selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
 
   const groups = [
     { role: 'input', title: 'Input', hint: 'aus Connectoren' },
@@ -19,12 +19,39 @@
     return `${d.features ?? '?'} ${d.geometry_type ?? ''}`.trim()
   }
 
+  function when(ts: string): string {
+    return new Date(ts).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short',
+                                                  timeZone: 'Europe/Berlin' })
+  }
+
   function isSelected(key: string) {
     return ui.selection?.kind === 'dataset' && ui.selection.key === key
   }
 </script>
 
 <aside class="flex h-full min-h-0 flex-col border-r border-line bg-panel">
+  <div class="flex gap-1 px-3 pt-3 text-xs">
+    <button class="tab" class:on={ui.tab === 'data'} onclick={() => (ui.tab = 'data')}>Daten</button>
+    <button class="tab" class:on={ui.tab === 'prompts'} onclick={() => (ui.tab = 'prompts')}>
+      Prompts <span class="text-faint">{Object.keys(ui.inventory?.prompts ?? {}).length}</span>
+    </button>
+  </div>
+
+  {#if ui.tab === 'prompts'}
+  <div class="flex-1 overflow-y-auto px-2 py-2">
+    {#each promptsNewestFirst() as p (p.id)}
+      <button class="prompt" class:active={ui.selection?.kind === 'prompt' && ui.selection.id === p.id}
+              onclick={() => selectPrompt(p.id)}>
+        <span class="line-clamp-2 text-sm">{p.text}</span>
+        <span class="mt-0.5 flex gap-2 text-[0.7rem] text-faint">
+          <span>{when(p.ts)}</span><span>{p.agent}</span><span class="ml-auto">{promptKeys(p.id).length} Daten</span>
+        </span>
+      </button>
+    {:else}
+      <p class="px-2 pt-6 text-sm text-faint">Noch keine Prompts im Cache.</p>
+    {/each}
+  </div>
+  {:else}
   <div class="p-3">
     <input
       class="w-full rounded-md border border-line bg-canvas px-3 py-1.5 text-sm outline-none
@@ -68,9 +95,16 @@
       <p class="px-2 pt-6 text-sm text-faint">Der Cache ist leer.</p>
     {/if}
   </div>
+  {/if}
 </aside>
 
 <style>
+  .tab { border-radius: 0.375rem; padding: 0.2rem 0.6rem; color: var(--color-muted); }
+  .tab.on { background: var(--color-selected); color: var(--color-ink); }
+  .prompt { display: flex; width: 100%; flex-direction: column; border-radius: 0.375rem;
+            padding: 0.45rem 0.55rem; text-align: left; }
+  .prompt:hover { background: var(--color-hover); }
+  .prompt.active { background: var(--color-selected); }
   .section {
     margin: 1rem 0.5rem 0.35rem;
     font-size: 0.7rem;

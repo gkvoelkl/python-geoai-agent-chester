@@ -10,6 +10,8 @@
   let body: HTMLDivElement | undefined = $state()
 
   const dataset = $derived(datasetByKey(ui.focus))
+  const cols = $derived(table ? `3.5rem repeat(${table.columns.length}, minmax(8rem, 1fr))` : '')
+  const width = $derived(table ? `${3.5 + 8 * table.columns.length}rem` : '100%')
   const first = $derived(Math.max(0, Math.floor(scrollTop / ROW) - 5))
   const window_ = $derived(table ? table.rows.slice(first, first + Math.ceil(height / ROW) + 10) : [])
 
@@ -59,19 +61,20 @@
   {:else if dataset?.kind === 'raster'}
     <p class="p-3 text-sm text-faint">Raster haben keine Attributtabelle.</p>
   {:else if table}
-    <div class="grid border-b border-line text-xs font-semibold text-muted"
-         style="grid-template-columns: 3.5rem repeat({table.columns.length}, minmax(8rem, 1fr))">
-      <div class="th">#</div>
-      {#each table.columns as c (c)}<div class="th truncate" title={c}>{c}</div>{/each}
-    </div>
-    <div class="flex-1 overflow-auto" bind:this={body} bind:clientHeight={height}
+    <!-- Header and rows share one scroll box, so a wide table scrolls sideways as a whole. -->
+    <div class="min-h-0 flex-1 overflow-auto" bind:this={body} bind:clientHeight={height}
          onscroll={(e) => (scrollTop = (e.currentTarget as HTMLDivElement).scrollTop)}>
-      <div style="height:{table.rows.length * ROW}px; position:relative">
+      <div class="sticky top-0 z-10 grid border-b border-line bg-panel text-xs font-semibold text-muted"
+           style="grid-template-columns: {cols}; width: max(100%, {width})">
+        <div class="th">#</div>
+        {#each table.columns as c (c)}<div class="th truncate" title={c}>{c}</div>{/each}
+      </div>
+      <div style="height:{table.rows.length * ROW}px; position:relative; width: max(100%, {width})">
         {#each window_ as row (row._id)}
           <button
             class="row grid w-full text-left text-xs"
             class:sel={ui.feature === row._id}
-            style="top:{row._id * ROW}px; grid-template-columns: 3.5rem repeat({table.columns.length}, minmax(8rem, 1fr))"
+            style="top:{row._id * ROW}px; grid-template-columns: {cols}"
             onclick={() => (ui.feature = row._id)}
           >
             <div class="td text-faint">{row._id}</div>
@@ -89,7 +92,7 @@
 
 <style>
   .th, .td { padding: 0 0.6rem; line-height: 30px; }
-  .row { position: absolute; left: 0; height: 30px; border-bottom: 1px solid var(--color-line); }
+  .row { position: absolute; left: 0; right: 0; height: 30px; border-bottom: 1px solid var(--color-line); }
   .row:hover { background: var(--color-hover); }
   .row.sel { background: var(--color-selected); }
   .tab { border-radius: 0.3rem; padding: 0.1rem 0.5rem; }

@@ -134,6 +134,7 @@ def test_the_capability_records_a_code_mode_run(tmp_path):
     assert _roles(graph) == {"stops.gpkg": "input", "buffer.gpkg": "output"}
     (prompt,) = graph.prompts.values()
     assert prompt["text"] == "Haltestellen puffern" and prompt["agent"] == "code"
+    assert prompt["answer"] == "done"  # the conversation survives a reload of the UI
 
 
 def test_a_run_that_dies_still_records_what_it_fetched(tmp_path):
@@ -158,7 +159,9 @@ def test_a_run_that_dies_still_records_what_it_fetched(tmp_path):
 
     with pytest.raises(RuntimeError):
         agent.run_sync("Haltestellen holen")
-    assert _roles(relations.load(tmp_path)) == {"stops.gpkg": "input"}
+    graph = relations.load(tmp_path)
+    assert _roles(graph) == {"stops.gpkg": "input"}
+    assert "model gone" in next(iter(graph.prompts.values()))["answer"]
 
 
 def test_a_map_keeps_how_chester_coloured_it(tmp_path):

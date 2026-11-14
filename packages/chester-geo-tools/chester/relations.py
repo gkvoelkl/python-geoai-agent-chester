@@ -40,6 +40,9 @@ PRODUCED_KEYS = frozenset({"output", "OUTPUT", "boundary"})
 #: ``render_map`` styling a map record keeps, with the tool's defaults — so a viewer can
 #: colour the map the way Chester did instead of in one flat colour (2026-11-14).
 STYLE_DEFAULTS = {"scheme": "NaturalBreaks", "k": 5, "cmap": "YlOrRd"}
+#: The answer is kept with its prompt, so a viewer can show the conversation after a reload
+#: without reading SelmaKit's sessions; long answers are cut, the data are what count.
+MAX_ANSWER_CHARS = 8000
 #: How deep :func:`produced_paths` looks into a result (``parts[i].output`` is depth 3).
 _MAX_DEPTH = 4
 
@@ -149,7 +152,7 @@ def _source(path: str) -> str:
 
 def records_for_run(calls: Iterable[Call], *, prompt_id: str, text: str, agent: str,
                     model: str, workspace: str | os.PathLike[str],
-                    when: str | None = None) -> list[dict]:
+                    when: str | None = None, answer: str = "") -> list[dict]:
     """The records one run adds: its prompt, one edge per dataset, one record per map.
 
     A file the run wrote is **input** when a connector wrote it (sidecar ``source:
@@ -183,7 +186,7 @@ def records_for_run(calls: Iterable[Call], *, prompt_id: str, text: str, agent: 
     when = when or datetime.now(UTC).isoformat(timespec="seconds")
     return [
         {"kind": "prompt", "id": prompt_id, "ts": when, "text": text, "agent": agent,
-         "model": model},
+         "model": model, "answer": answer[:MAX_ANSWER_CHARS]},
         *({"kind": "edge", "prompt": prompt_id, "path": p, "role": r, "tool": t}
           for p, (r, t) in roles.items()),
         *maps,

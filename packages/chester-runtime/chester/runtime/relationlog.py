@@ -61,21 +61,22 @@ class RelationLogCapability(AbstractCapability[Any]):
             relations.Call(call.tool_name, dict(args) if isinstance(args, dict) else {}, content))
         return result
 
-    def _record(self, ctx: Any) -> None:
+    def _record(self, ctx: Any, answer: str) -> None:
         calls = self._calls.pop(str(ctx.run_id or ""), [])
         try:
             records = relations.records_for_run(
                 calls, prompt_id=str(ctx.run_id or ""), text=_prompt_text(ctx.prompt),
                 agent=agent_kind(calls), model=getattr(ctx.model, "model_name", "") or "",
-                workspace=self.workspace)
+                workspace=self.workspace, answer=answer)
             relations.append(self.workspace, records)
         except Exception:  # noqa: BLE001 - bookkeeping must never cost the user the run
             log.exception("relation log failed")
 
     async def after_run(self, ctx, *, result):
-        self._record(ctx)
+        output = getattr(result, "output", "")
+        self._record(ctx, output if isinstance(output, str) else str(output))
         return result
 
     async def on_run_error(self, ctx, *, error):
-        self._record(ctx)
+        self._record(ctx, f"(the run stopped before an answer: {type(error).__name__}: {error})")
         raise error
