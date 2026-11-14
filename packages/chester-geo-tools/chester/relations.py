@@ -37,6 +37,9 @@ MAP_TOOLS = frozenset({"render_map"})
 #: ``results.OUTPUT``, and ``geocode``'s ``boundary`` — missed in the first live run
 #: (2026-11-14), the municipal boundary was absent from the graph.
 PRODUCED_KEYS = frozenset({"output", "OUTPUT", "boundary"})
+#: ``render_map`` styling a map record keeps, with the tool's defaults — so a viewer can
+#: colour the map the way Chester did instead of in one flat colour (2026-11-14).
+STYLE_DEFAULTS = {"scheme": "NaturalBreaks", "k": 5, "cmap": "YlOrRd"}
 #: How deep :func:`produced_paths` looks into a result (``parts[i].output`` is depth 3).
 _MAX_DEPTH = 4
 
@@ -128,6 +131,14 @@ def _parsed(result: Any) -> Any:
     return result
 
 
+def _style(args: dict[str, Any]) -> dict | None:
+    """The choropleth of a ``render_map`` call — ``None`` when it drew no column."""
+    column = args.get("column")
+    if not isinstance(column, str) or not column.strip():
+        return None
+    return {"column": column, **{k: args.get(k) or v for k, v in STYLE_DEFAULTS.items()}}
+
+
 def _source(path: str) -> str:
     """The provenance sidecar's ``source`` (``connector/…``, ``chester``), or ``""``."""
     try:
@@ -158,7 +169,8 @@ def records_for_run(calls: Iterable[Call], *, prompt_id: str, text: str, agent: 
                     layers = [p for p in (locate(a, workspace) for a in argument_paths(call.args))
                               if p is not None]
                     maps.append({"kind": "map", "id": path, "prompt": prompt_id,
-                                 "layers": list(dict.fromkeys(layers))})
+                                 "layers": list(dict.fromkeys(layers)),
+                                 "style": _style(call.args)})
                 continue
             role = "input" if _source(path).startswith("connector/") else "output"
             roles[path] = (role, call.tool)

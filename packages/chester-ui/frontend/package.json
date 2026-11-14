@@ -21,6 +21,8 @@
     "vite": "^7.3.1"
   },
   "dependencies": {
+    "@types/d3-scale-chromatic": "^3.1.0",
+    "d3-scale-chromatic": "^3.1.1",
     "dompurify": "^3.4.18",
     "maplibre-gl": "^6.18.0",
     "marked": "^18.2.0"

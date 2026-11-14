@@ -1574,7 +1574,8 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Datenmodell der eigenen Oberfläche (Phase UI, entschieden 2026-11-14). Daten aus einem
   Connector sind *Input* eines Prompts (Sidecar `source: connector/…`), berechnete Daten
   sein *Output*, gelesene Daten ebenfalls Input; `render_map` legt eine Karte mit ihren
-  Layern an. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
+  Layern an und mit ihrer Gestaltung (`style`: `column`, `scheme`, `k`, `cmap`), damit die
+  Oberfläche sie so einfärbt wie Chester statt einfarbig. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
   und mit ihm weg**. `load()` behält nur, was noch auf der Platte liegt — eine Relation geht
   mit ihren Daten, ein Prompt ohne Daten, eine Karte ohne Layer. Darum braucht `geocache.py`
   keinen Haken für TTL, `rm`, `--prune` oder Löschen von Hand. Liest Pfade **nicht** über
@@ -1960,7 +1961,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   `channels.webchat.port`, `team.webchat_port`, `code.webchat_port`, sonst 8000/8100/8200).
   Die Oberfläche baut **keinen** Agenten. Was ein Lauf erzeugt, kommt nicht über den Strom,
   sondern über Cache und Relationen: nach `done` lädt das Frontend die Liste neu und wählt
-  die neue Karte oder den letzten Output. Antworten werden als Markdown gerendert und mit
+  die neue Karte oder den letzten Output. Eine Karte mit `style` färbt die Oberfläche nach
+  denselben Klassen (`/api/classes`, mapclassify wie `render_map`) und derselben Farbskala
+  (`d3-scale-chromatic`, Namen wie bei matplotlib). Antworten werden als Markdown gerendert und mit
   DOMPurify bereinigt (Modellausgabe ist ungeprüfter Text). Tests: `tests/test_ui_chat.py`.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit

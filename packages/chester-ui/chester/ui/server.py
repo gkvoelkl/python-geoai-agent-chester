@@ -94,6 +94,10 @@ def _data_routes(app: FastAPI, workspace: str) -> None:
     def table(key: str = Query(...), offset: int = 0, limit: int = data.MAX_ROWS) -> dict:
         return _guarded(data.table, key, offset, limit)
 
+    @app.get("/api/classes")
+    def classes(key: str, column: str, scheme: str = "NaturalBreaks", k: int = 5) -> dict | None:
+        return _guarded(data.classes, key, column, scheme, k)
+
     @app.get("/api/raster")
     def raster(key: str = Query(...)) -> dict:
         info = _guarded(rasters.prepare, key)

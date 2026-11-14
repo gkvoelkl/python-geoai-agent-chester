@@ -64,6 +64,7 @@ def inventory(workspace: str) -> dict[str, Any]:
             "tool": next((e["tool"] for e in edges), None),
         })
     maps = [{"id": m["id"], "name": Path(m["id"]).stem, "prompt": m["prompt"],
+             "style": m.get("style"),
              "datasets": [key_of[os.path.realpath(p)] for p in m["layers"]
                           if os.path.realpath(p) in key_of]}
             for m in graph.maps.values()]
@@ -130,3 +131,28 @@ def table(workspace: str, key: str, offset: int = 0, limit: int = MAX_ROWS) -> d
     rows = [{"_id": int(offset + i), **{c: _plain(v) for c, v in zip(columns, rec, strict=True)}}
             for i, rec in enumerate(page.itertuples(index=False, name=None))]
     return {"columns": columns, "rows": rows, "total": len(attrs), "offset": offset}
+
+
+def classes(workspace: str, key: str, column: str, scheme: str = "NaturalBreaks",
+            k: int = 5) -> dict | None:
+    """Class breaks of ``column`` the way Chester's ``render_map`` draws them (mapclassify).
+
+    ``None`` when the layer lacks the column, it is not numeric, or it holds one value — the
+    same cases in which ``render_map`` draws a plain colour instead of a choropleth.
+    """
+    import mapclassify
+    import pandas as pd
+
+    _row_, gdf = _read(workspace, key)
+    if column not in gdf.columns:
+        return None
+    values = pd.to_numeric(gdf[column], errors="coerce").dropna()
+    if values.nunique() < 2:
+        return None
+    k = max(2, min(int(k), 9, values.nunique()))
+    try:
+        result = getattr(mapclassify, scheme)(values, k=k)
+    except (AttributeError, TypeError, ValueError):
+        scheme, result = "Quantiles", mapclassify.Quantiles(values, k=k)
+    return {"column": column, "scheme": scheme, "min": float(values.min()),
+            "bins": [float(b) for b in result.bins]}

@@ -113,7 +113,8 @@
       {#if t.steps.length}
         <div class="flex flex-wrap gap-1">
           {#each t.steps as s, j (j)}
-            <span class="step" class:fail={s.ok === false}>{s.ok === null ? '…' : s.ok ? '✓' : '✗'} {s.name}</span>
+            <!-- Without /verbose the gateway sends no tool_result: no mark then, not an endless "…" -->
+            <span class="step" class:fail={s.ok === false}>{s.ok === null ? (t.busy ? '… ' : '') : s.ok ? '✓ ' : '✗ '}{s.name}</span>
           {/each}
         </div>
       {/if}

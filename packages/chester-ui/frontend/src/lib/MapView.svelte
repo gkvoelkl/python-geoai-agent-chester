@@ -7,8 +7,9 @@
   // only when asked. Without this: "Worker failed to load" and an empty grey map (2026-11-14).
   import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
   import { onMount } from 'svelte'
-  import { api, type FeatureCollection, type RasterInfo } from './api'
-  import { PALETTE, datasetByKey, shownKeys, ui } from './state.svelte'
+  import { api, type FeatureCollection, type MapStyle, type RasterInfo } from './api'
+  import { colours, legendRows, stepExpression } from './choropleth'
+  import { PALETTE, datasetByKey, mapById, shownKeys, ui } from './state.svelte'
 
   const DARK = window.matchMedia('(prefers-color-scheme: dark)').matches
   const STYLE = `https://tiles.openfreemap.org/styles/${DARK ? 'dark' : 'positron'}`
@@ -16,6 +17,7 @@
   let container: HTMLDivElement
   let map: MapLibre | undefined
   let ready = $state(false)
+  let legend = $state<{ title: string; rows: { colour: string; label: string }[] } | null>(null)
   let note = $state('')
   // MapLibre reports Multi* either singular or plural depending on the version — match both.
   const LINES = ['Polygon', 'MultiPolygon', 'LineString', 'MultiLineString']
@@ -45,19 +47,20 @@
     highlighted = null
   }
 
-  function addLayer(id: string, key: string, data: object, colour: string, dashed = false) {
+  function addLayer(id: string, key: string, data: object, colour: unknown, dashed = false) {
     const m = map!
     m.addSource(id, { type: 'geojson', data: data as GeoJSONSourceSpecification['data'] })
     m.addLayer({ id: id + '-fill', type: 'fill', source: id,
                  filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
-                 paint: { 'fill-color': colour,
-                          'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.55, 0.22] } })
+                 paint: { 'fill-color': colour as string,
+                          'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false],
+                                           0.85, typeof colour === 'string' ? 0.22 : 0.65] } })
     m.addLayer({ id: id + '-line', type: 'line', source: id,
                  filter: ['in', ['geometry-type'], ['literal', LINES]],
-                 paint: { 'line-color': colour, 'line-width': 1.6, ...(dashed ? { 'line-dasharray': [2, 2] } : {}) } })
+                 paint: { 'line-color': typeof colour === 'string' ? colour : '#555', 'line-width': 1.6, ...(dashed ? { 'line-dasharray': [2, 2] } : {}) } })
     m.addLayer({ id: id + '-point', type: 'circle', source: id,
                  filter: ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]],
-                 paint: { 'circle-color': colour, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2,
+                 paint: { 'circle-color': colour as string, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2,
                           'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 9, 5.5] } })
     for (const suffix of ['-fill', '-point']) {
       m.on('click', id + suffix, (e) => {
@@ -96,9 +99,21 @@
       geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } }] }
   }
 
+  // A map Chester drew as a choropleth comes back as one: its column, breaks and colours.
+  async function choropleth(key: string, style: MapStyle | null | undefined, name: string) {
+    if (!style) return null
+    const c = await api.classes(key, style).catch(() => null)
+    if (!c) return null
+    const palette = colours(style.cmap, c.bins.length)
+    legend = { title: `${name}: ${c.column} (${c.scheme})`, rows: legendRows(c, palette) }
+    return stepExpression(c, palette)
+  }
+
   async function draw(keys: string[]) {
     clear()
     note = ''
+    legend = null
+    const style = ui.selection?.kind === 'map' ? mapById(ui.selection.id)?.style : null
     const bounds = new LngLatBounds()
     for (const [i, key] of keys.entries()) {
       const d = datasetByKey(key)
@@ -116,10 +131,17 @@
         cache.set(key, fc)
       }
       if (keys !== currentKeys) return // a newer selection won the race
-      addLayer(`ds${i}`, key, fc, colour)
+      const fill = await choropleth(key, style, d.name)
+      if (keys !== currentKeys) return
+      addLayer(`ds${i}`, key, fc, fill ?? colour)
       if (fc.truncated) note = `${d.name}: ${fc.features.length} von ${fc.total} Objekten gezeigt.`
     }
-    if (!bounds.isEmpty()) map!.fitBounds(bounds, { padding: 60, maxZoom: 16, duration: 700 })
+    // Leave room on the right for the legends, or they cover the data they explain.
+    const right = legend || keys.length > 1 ? 230 : 50
+    if (!bounds.isEmpty()) {
+      map!.fitBounds(bounds, { padding: { top: 50, bottom: 50, left: 50, right }, maxZoom: 16,
+                               duration: 700 })
+    }
   }
 
   let currentKeys: string[] = []
@@ -150,8 +172,19 @@
   {#if note}
     <div class="absolute left-3 top-3 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">{note}</div>
   {/if}
+  <div class="absolute bottom-8 right-3 flex flex-col items-end gap-2">
+  {#if legend}
+    <div class="rounded-md bg-panel/90 px-2.5 py-1.5 text-[0.7rem] leading-tight shadow">
+      <div class="mb-1 font-medium text-ink">{legend.title}</div>
+      {#each legend.rows as row (row.label)}
+        <div class="flex items-center gap-1.5">
+          <span class="h-2 w-3.5 rounded-sm" style="background:{row.colour}"></span>{row.label}
+        </div>
+      {/each}
+    </div>
+  {/if}
   {#if shownKeys().length > 1}
-    <div class="absolute bottom-8 right-3 rounded-md bg-panel/90 px-3 py-2 text-xs shadow">
+    <div class="rounded-md bg-panel/90 px-3 py-2 text-xs shadow">
       {#each shownKeys() as key, i (key)}
         <div class="flex items-center gap-2 py-0.5">
           <span class="h-2.5 w-2.5 rounded-sm" style="background:{PALETTE[i % PALETTE.length]}"></span>
@@ -160,4 +193,5 @@
       {/each}
     </div>
   {/if}
+  </div>
 </div>

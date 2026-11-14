@@ -159,3 +159,19 @@ def test_a_run_that_dies_still_records_what_it_fetched(tmp_path):
     with pytest.raises(RuntimeError):
         agent.run_sync("Haltestellen holen")
     assert _roles(relations.load(tmp_path)) == {"stops.gpkg": "input"}
+
+
+def test_a_map_keeps_how_chester_coloured_it(tmp_path):
+    """`render_map(column=…)` is a choropleth — the viewer needs column, scheme, k and cmap."""
+    cache = _cache(tmp_path)
+    (cache / "m.html").write_text("<html/>")
+    calls = [relations.Call("render_map", {"layers": ["district.gpkg"], "column": "hoehe",
+                                           "k": 7}, {"ok": True, "output": str(cache / "m.html")}),
+             relations.Call("render_map", {"layers": ["district.gpkg"]},
+                            {"ok": True, "output": str(cache / "m.html")})]
+    styled, plain = (r for r in relations.records_for_run(
+        calls, prompt_id="p", text="t", agent="agent", model="m", workspace=tmp_path)
+        if r["kind"] == "map")
+    assert styled["style"] == {"column": "hoehe", "scheme": "NaturalBreaks", "k": 7,
+                               "cmap": "YlOrRd"}
+    assert plain["style"] is None

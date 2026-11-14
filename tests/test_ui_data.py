@@ -76,3 +76,22 @@ def test_only_cache_datasets_can_be_read(tmp_path):
     client = TestClient(create_app(str(_workspace(tmp_path))))
     for key in ("../../etc/passwd", str(FIXTURES / "zones.gpkg"), "geocache/map.html"):
         assert client.get("/api/table", params={"key": key}).status_code == 404, key
+
+
+def test_classes_are_mapclassifys_as_render_map_draws_them(tmp_path):
+    import geopandas as gpd
+    import mapclassify
+
+    ws = _workspace(tmp_path)
+    zones = ws / "geocache" / "zones.gpkg"
+    gdf = gpd.read_file(zones)
+    gdf["hoehe"] = [331.0, 352.5, 389.0]
+    gdf.to_file(zones)
+    client = TestClient(create_app(str(ws)))
+    key = next(d["dataset"] for d in client.get("/api/inventory").json()["datasets"]
+               if d["name"] == "zones")
+    got = client.get("/api/classes", params={"key": key, "column": "hoehe", "k": 2}).json()
+    assert got["bins"] == list(mapclassify.NaturalBreaks(gdf["hoehe"], k=2).bins)
+    assert got["min"] == 331.0
+    # no column, or one value only: no choropleth — as `render_map` draws a plain colour
+    assert client.get("/api/classes", params={"key": key, "column": "nope"}).json() is None

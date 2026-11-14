@@ -27,11 +27,26 @@ export interface Dataset {
   tool: string | null
 }
 
+export interface MapStyle {
+  column: string
+  scheme: string
+  k: number
+  cmap: string
+}
+
 export interface MapEntry {
   id: string
   name: string
   prompt: string
   datasets: string[]
+  style: MapStyle | null
+}
+
+export interface Classes {
+  column: string
+  scheme: string
+  min: number
+  bins: number[]
 }
 
 export interface Prompt {
@@ -82,5 +97,7 @@ export const api = {
   geojson: (key: string) => get<FeatureCollection>('/api/geojson', { key }),
   table: (key: string) => get<Table>('/api/table', { key }),
   raster: (key: string) => get<RasterInfo>('/api/raster', { key }),
+  classes: (key: string, s: MapStyle) =>
+    get<Classes | null>('/api/classes', { key, column: s.column, scheme: s.scheme, k: String(s.k) }),
   tileUrl: (key: string) => `${location.origin}/api/tiles/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
 }
