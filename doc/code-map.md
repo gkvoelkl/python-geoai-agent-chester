@@ -230,6 +230,10 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   `coder.effective_config` schreibt `.chester/<name>.code.json` mit Telegram aus),
   Gateway + Dashboard, Test-Bench. `dashboard.py` und `test_app.py` zeigen „Chester-Code"
   bei `CHESTER_AGENT=code`; `./test.sh --code` übergibt an `test_code.sh`.
+- `ui.py` — startet die **eigene Oberfläche** (Phase UI, Paket chester-ui) auf
+  `http://127.0.0.1:8800` (`--port`, `--open`, `--workspace`). Liest nur den Workspace,
+  braucht keinen laufenden Agenten; der Chat neben der Karte (UI.3) spricht später über HTTP
+  mit einem Gateway.
 - `judgemode.py` — was der LLM-Judge zu sehen bekommt: Mit `CHESTER_JUDGE=result`
   (seit 24.10.2026) fallen Werkzeugkette und Aufrufargumente weg, und er urteilt nur
   über das Ergebnis — die erzeugten Layer aus den Dateien (CRS, Anzahl, Geometrietyp,
@@ -1925,6 +1929,20 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   übersprungen, sonst zählten ihre Ergebnisse doppelt. Agent, Team oder Code liest er an
   den Aufrufen ab. Schreibt auch bei einem abgebrochenen Lauf (`on_run_error`) — dessen
   Dateien liegen trotzdem im Cache. Teil von `base_capabilities`.
+- `chester/ui/data.py` und `chester/ui/server.py` (Paket **chester-ui**, Phase UI.2) — die
+  JSON-Seite der eigenen Oberfläche: `/api/inventory` (die eine Liste: jeder Datensatz im
+  Cache mit Rolle Input/Output und seinen Prompts, dazu die Karten aus
+  `chester/relations.py`), `/api/geojson` (EPSG:4326, höchstens 5000 Objekte, `id` =
+  Zeilennummer) und `/api/table` (dieselbe Nummer als `_id` — ein Klick auf Karte oder
+  Tabelle meint dasselbe Objekt). Gelesen wird **nur, was im Inventar steht**; ein
+  beliebiger Pfad ist ein 404, die Schnittstelle ist kein Dateileser. Importiert nichts
+  oberhalb von chester-geo-tools (`tests/test_packages.py`). Das Frontend (Svelte 5 +
+  TypeScript, Vite, MapLibre) liegt in `packages/chester-ui/frontend`, **gebaut und
+  eingecheckt** unter `dist/`, damit niemand Node braucht; `tests/test_ui_frontend.py`
+  rechnet den Quell-Hash nach, den der Build stempelt, und meldet ein veraltetes `dist/`.
+  Falle: MapLibre 6 lädt seinen Worker als eigenes Modul — ohne `setWorkerUrl` und
+  `?worker&url` bleibt die Karte grau („Worker failed to load“). Tests:
+  `tests/test_ui_data.py`, `tests/test_ui_frontend.py`.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit
   (UTC), Werkzeug, Ausgang (`ok` · `fail` = `ok: false` · `error` · `invalid`), Dauer,

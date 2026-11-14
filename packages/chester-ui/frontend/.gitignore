@@ -1,0 +1,5 @@
+node_modules
+*.log
+*.local
+.DS_Store
+# dist/ is checked in on purpose: Chester users run the UI without Node (Phase UI.0, way a).

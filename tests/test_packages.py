@@ -30,18 +30,18 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = ROOT / "packages"
 
-GEO, RUNTIME = "chester-geo-tools", "chester-runtime"
+GEO, RUNTIME, UI = "chester-geo-tools", "chester-runtime", "chester-ui"
 AGENT, MCP, TEAM, CODE = "chester-agent", "chester-mcp", "chester-team", "chester-code"
 # Which sibling packages each package may import from (itself is always allowed).
 ALLOWED = {GEO: set(), RUNTIME: {GEO}, MCP: {GEO}, AGENT: {GEO, RUNTIME}, TEAM: {GEO, RUNTIME},
-           CODE: {GEO, RUNTIME}}
+           CODE: {GEO, RUNTIME}, UI: {GEO}}
 # Third-party frameworks that mark a module as belonging to one adapter.
 FRAMEWORKS = {
     GEO: {"selmakit", "pydantic_ai", "fastmcp", "mcp"},
     RUNTIME: {"fastmcp", "mcp"},
     MCP: {"selmakit", "pydantic_ai"},
-    TEAM: set(), CODE: {"fastmcp", "mcp"},
-    AGENT: {"fastmcp", "mcp"},
+    TEAM: set(), CODE: {"fastmcp", "mcp"}, AGENT: {"fastmcp", "mcp"},
+    UI: {"selmakit", "pydantic_ai", "pydantic_ai_harness", "fastmcp", "mcp"},  # HTTP only
 }
 
 

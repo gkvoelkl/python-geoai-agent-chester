@@ -3,6 +3,8 @@ __pycache__/
 *.py[oc]
 build/
 dist/
+# The UI's built frontend is checked in (Phase UI.0): users need no Node.
+!packages/chester-ui/frontend/dist/
 wheels/
 *.egg-info
 

@@ -1,0 +1,23 @@
+[project]
+name = "chester-ui"
+version = "0.2.0"
+description = "Chester-UI — the cache, its prompts and their relations as maps and tables"
+requires-python = ">=3.13"
+license = "MIT"
+dependencies = [
+    "chester-geo-tools",
+    "fastapi>=0.143.0",
+    "uvicorn>=0.54.0",
+]
+
+[tool.uv.sources]
+chester-geo-tools = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "chester"
+module-root = ""
+namespace = true
