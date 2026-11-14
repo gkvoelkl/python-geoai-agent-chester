@@ -10,7 +10,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-import mercantile
+import morecantile
 import numpy as np
 import pytest
 import rasterio
@@ -51,7 +51,8 @@ def test_the_display_copy_is_tiled_with_its_value_range(tmp_path):
 def test_a_tile_inside_is_a_png_one_outside_is_none(tmp_path):
     ws, key = _dem(tmp_path)
     z = rasters.prepare(ws, key)["maxzoom"]
-    inside = mercantile.tile(*data.inventory(ws)["datasets"][0]["extent_wgs84"][:2], z)
+    lon, lat = data.inventory(ws)["datasets"][0]["extent_wgs84"][:2]
+    inside = morecantile.tms.get("WebMercatorQuad").tile(lon + 1e-4, lat + 1e-4, z)
     png = rasters.tile(ws, key, z, inside.x, inside.y)
     assert png and png.startswith(PNG)
     assert rasters.tile(ws, key, z, 0, 0) is None
