@@ -32,6 +32,7 @@ from chester.runtime.config import (
 from chester.runtime.modellimits import ModelLimitsCapability
 from chester.runtime.planguard import PlanGuardCapability
 from chester.runtime.promptcache import PromptCacheCapability
+from chester.runtime.relationlog import RelationLogCapability
 from chester.runtime.runlog import RunLogCapability
 from chester.runtime.skillguide import GeoSkillGuideCapability
 from chester.runtime.usagelog import ToolUsageCapability
@@ -75,31 +76,30 @@ def base_capabilities(workspace_dir: str = WORKSPACE_DIR, *, config_name: str = 
         # appends at the very end of the instructions. Dropped where there are no
         # skills to load (chester-team's orchestrator, see `skills=False`).
         *([GeoSkillGuideCapability()] if skills else []),
-        # No tools, no instructions, always on: run log (SelmaKit saves a session only at
-        # turn end), ledger (traces get deleted), "None"-for-omitted guard (`argguard`).
+        # No tools, no instructions, always on: run log (SelmaKit saves a session only at turn
+        # end), ledger (traces get deleted), "None" guard (`argguard`), data relations (UI.1).
         RunLogCapability(),
         ToolUsageCapability(),
         NoneArgGuardCapability(),
-        # One tool, deliberately. `Planning` offers six core tools plus three for
-        # subtasks; all Chester wants is the plan itself, kept current. The wider
-        # surface would cost prompt text and tool slots for editing operations a
-        # model that rewrites the whole plan each time never needs — and the tool
-        # surface is already 83 entries, of which 27 were never called.
+        RelationLogCapability(workspace_dir),
+        # One tool, deliberately. `Planning` offers six core tools plus three for subtasks; all
+        # Chester wants is the plan itself, kept current. The wider surface would cost prompt text
+        # and tool slots for editing operations a model that rewrites the whole plan each time
+        # never needs — and the tool surface is already 83 entries, of which 27 were never called.
         #
-        # What this is for: not the *method* choice (that fails in the first turn,
-        # before any plan exists) but the wandering that follows. Measured
-        # 2026-09-03: one run spent 6x `wfs_capabilities`, 6x `vector_info` and 5x
-        # `geodata_search` going in circles after finishing the terrain step, and
-        # `qgis_python` is the single most-called tool at 195 calls. `inject=True`
-        # puts the current plan back in front of the model each turn, cache-safely.
+        # What this is for: not the *method* choice (that fails in the first turn, before any plan
+        # exists) but the wandering that follows. Measured 2026-09-03: one run spent 6x
+        # `wfs_capabilities`, 6x `vector_info` and 5x `geodata_search` going in circles after
+        # finishing the terrain step, and `qgis_python` is the single most-called tool at 195
+        # calls. `inject=True` puts the current plan back in front of the model each turn,
+        # cache-safely.
         #
-        # `inject=False` and a replacement `guidance` are both corrections from the
-        # first live run (2026-09-04), which produced nine identical `write_plan`
-        # calls and then collapsed. The built-in guidance says how to write a plan
-        # ("keep it current", "pass the full plan every time") but never when *not*
-        # to; and re-injecting the plan every turn made rewriting it the most
-        # available action. The human still sees the plan — the dashboard's sidebar
-        # panel renders it from the tool call, which is what it was for.
+        # `inject=False` and a replacement `guidance` are both corrections from the first live run
+        # (2026-09-04), which produced nine identical `write_plan` calls and then collapsed. The
+        # built-in guidance says how to write a plan ("keep it current", "pass the full plan every
+        # time") but never when *not* to; and re-injecting the plan every turn made rewriting it
+        # the most available action. The human still sees the plan — the dashboard's sidebar panel
+        # renders it from the tool call, which is what it was for.
         Planning(
             tools=["write_plan"],
             enable_subtasks=False,

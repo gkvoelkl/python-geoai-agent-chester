@@ -86,14 +86,14 @@ legte seinen Cache so unter `packages/chester-mcp/` an, bis es auf die Suche nac
 > **Zwei Zählweisen, nicht verwechseln.** Das Bild zählt die Fähigkeiten, die zur
 > Laufzeit im Prompt stehen — dort zählen SelmaKits eigene Beiträge (`Planning`,
 > `ToolOutputLimits`, die Web-Instruktion) mit, die drei QGIS-Fähigkeiten dagegen nur,
-> wenn QGIS da ist: **23 / 85 ohne QGIS, 26 / 95 mit**. Die Tabelle unten zählt
-> Chesters eigene Capability-*Klassen*: **23**, unabhängig von QGIS. Dass beide
-> Zahlen im QGIS-losen Fall 23 ergeben, ist Zufall und nicht dieselbe Menge.
+> wenn QGIS da ist: **24 / 85 ohne QGIS, 27 / 95 mit**. Die Tabelle unten zählt
+> Chesters eigene Capability-*Klassen*: **24**, unabhängig von QGIS. Dass beide
+> Zahlen im QGIS-losen Fall 24 ergeben, ist Zufall und nicht dieselbe Menge.
 > **Diese Stelle ist die eine Quelle der Zählung**; andere Abschnitte verweisen
 > hierher, statt eine eigene Zahl zu führen. `tests/test_doc_counts.py` gleicht sie
 > (und die MCP-Zahl in `usage.md`) gegen `geo_capabilities()` ab — Stand 2026-10-05.
 
-## Die 23 Capabilities auf einen Blick
+## Die 24 Capabilities auf einen Blick
 
 Jede erbt von `AbstractCapability` und hat `get_instructions()` (erzwungen durch
 `tests/test_structure.py`). Die sechs ältesten stammen aus Phase 1/2 und bilden den
@@ -109,6 +109,7 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
 | `RunLogCapability` | `runtime.runlog` | *keine* — reiner Beobachter, kostet nichts im Prompt. Existiert, weil ein Dashboard-Lauf bis zum Ende keine lesbare Spur hinterlässt |
 | `ToolUsageCapability` | `runtime.usagelog` | *keine* — reiner Beobachter wie `RunLogCapability`, schreibt aber eine **einzige** Datei für alle Läufe: welches Werkzeug wann lief und wie es ausging. Trägt auch jeder Ressort-Agent von chester-team |
 | `NoneArgGuardCapability` | `runtime.argguard` | *keine* — macht aus der Zeichenkette `"None"`/`"null"` in einem Parameter, der null zulässt, ein echtes None, vor der Validierung und für jedes Werkzeug, auch innerhalb von `run_code`. Anlass: Nemotron schrieb `render_map(column="None")` |
+| `RelationLogCapability` | `runtime.relationlog` | *keine* — reiner Beobachter: nach jedem Lauf, welche Daten der Prompt genutzt und erzeugt hat und welche Karte welche Daten bündelt (`chester/relations.py`, Phase UI.1) |
 | `PlanGuardCapability` | `runtime.planguard` | *keine* — beantwortet einen unveränderten Plan mit einer Korrektur statt mit „Plan updated"; die mechanische Hälfte dessen, was die Instruktion nur erbittet |
 | `PromptCacheCapability` | `runtime.promptcache` | *keine* — schaltet Anthropics Prompt-Cache ein, und nur dann, wenn `model.model` ein Anthropic-Modell nennt. Ohne das zahlt ein gehosteter Lauf den ~14k-Token-Instruktionsvorspann bei jedem seiner ~20 Schritte |
 | `ModelLimitsCapability` | `runtime.modellimits` | *keine* — setzt `max_tokens`, und nur bei einem Anthropic-Modell. Ohne das erbt ein gehosteter Lauf die Provider-Vorgabe und stirbt mitten im Denken |
@@ -1565,6 +1566,16 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   (the scan is blocking disk I/O that would stall in-flight chat turns) and
   deliberately not SelmaKit's `CronService` (it fires *LLM turns*, absurd for a
   deterministic disk scan). Off unless `geodata.sync_interval_hours` is set.
+- `chester/relations.py` — die **Relationen** zwischen Prompt, Daten und Karte, das
+  Datenmodell der eigenen Oberfläche (Phase UI, entschieden 2026-11-14). Daten aus einem
+  Connector sind *Input* eines Prompts (Sidecar `source: connector/…`), berechnete Daten
+  sein *Output*, gelesene Daten ebenfalls Input; `render_map` legt eine Karte mit ihren
+  Layern an. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
+  und mit ihm weg**. `load()` behält nur, was noch auf der Platte liegt — eine Relation geht
+  mit ihren Daten, ein Prompt ohne Daten, eine Karte ohne Layer. Darum braucht `geocache.py`
+  keinen Haken für TTL, `rm`, `--prune` oder Löschen von Hand. Liest Pfade **nicht** über
+  `resolve_path`: das berührt den Datensatz und verlängerte bei jedem Lesen seine TTL.
+  Tests: `tests/test_relations.py`.
 - `chester/geoconfig.py` — pure-stdlib reader for the `geodata` config block
   (roots/postgis/stac/statistics + `ttl_days`/`ttl_by_source`/
   `sync_interval_hours`), and the home of the `STATE_DIR`/`CONFIG_NAME`
@@ -1907,6 +1918,13 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Parametern, deren Schema null zulässt, durch None — in `before_tool_validate`, also auch
   für Aufrufe aus einem `run_code`-Programm. Ein schlichter `str`-Parameter behält das
   Wort. Teil der Grundausstattung (`base_capabilities`). Tests: `tests/test_argguard.py`.
+- `chester/runtime/relationlog.py` — `RelationLogCapability` (Phase UI.1), der Schreiber zu
+  `chester/relations.py`. Sammelt die Aufrufe **während** des Laufs (`after_tool_execute`),
+  weil `ctx.messages` in `after_run` leer ist (gemessen 2026-11-14); derselbe Haken feuert
+  für jeden Aufruf *in* einem `run_code`-Programm, die Rückgabe von `run_code` selbst wird
+  übersprungen, sonst zählten ihre Ergebnisse doppelt. Agent, Team oder Code liest er an
+  den Aufrufen ab. Schreibt auch bei einem abgebrochenen Lauf (`on_run_error`) — dessen
+  Dateien liegen trotzdem im Cache. Teil von `base_capabilities`.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit
   (UTC), Werkzeug, Ausgang (`ok` · `fail` = `ok: false` · `error` · `invalid`), Dauer,
