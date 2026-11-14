@@ -110,7 +110,9 @@ def geojson(workspace: str, key: str) -> dict:
     gdf = gdf.head(MAX_FEATURES)
     if gdf.crs is not None and gdf.crs.to_epsg() != 4326:
         gdf = gdf.to_crs(4326)
-    collection = json.loads(gdf.to_json(drop_id=True, to_wgs84=False))
+    # `default=str`: OSM layers carry timestamps, which plain JSON cannot hold — found on the
+    # first chat run (2026-11-14), the pharmacy layer answered 500 and stayed off the map.
+    collection = json.loads(gdf.to_json(drop_id=True, to_wgs84=False, default=str))
     for i, feature in enumerate(collection["features"]):
         feature["id"] = i
     collection["total"] = total

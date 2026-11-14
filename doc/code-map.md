@@ -1953,6 +1953,15 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Cache. Kacheln über `rio-tiler` (~80 ms): ein Band zwischen 2. und 98. Perzentil mit der
   Farbskala `terrain`, ab drei Bändern RGB (`uint16` je Band gestreckt). Routen
   `/api/raster`, `/api/tiles/{z}/{x}/{y}.png`. Tests: `tests/test_ui_rasters.py`.
+- `chester/ui/chat.py` (chester-ui, Phase UI.3) — der Chat neben Karte und Tabelle, ein
+  **Durchgriff** auf ein laufendes Gateway: `POST /api/chat` leitet an SelmaKits
+  `/webchat/stream` weiter (SSE: `chunk`, `tool`, `tool_result`, `done`, `error`), Byte für
+  Byte; `/api/agents` meldet, welches der drei Gateways läuft (Ports aus der Konfiguration:
+  `channels.webchat.port`, `team.webchat_port`, `code.webchat_port`, sonst 8000/8100/8200).
+  Die Oberfläche baut **keinen** Agenten. Was ein Lauf erzeugt, kommt nicht über den Strom,
+  sondern über Cache und Relationen: nach `done` lädt das Frontend die Liste neu und wählt
+  die neue Karte oder den letzten Output. Antworten werden als Markdown gerendert und mit
+  DOMPurify bereinigt (Modellausgabe ist ungeprüfter Text). Tests: `tests/test_ui_chat.py`.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit
   (UTC), Werkzeug, Ausgang (`ok` · `fail` = `ok: false` · `error` · `invalid`), Dauer,

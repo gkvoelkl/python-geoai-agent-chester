@@ -18,11 +18,22 @@ from chester.ui.server import create_app
 FIXTURES = Path(__file__).parent.parent / "probes" / "fixtures"
 
 
+def _with_timestamps(path: Path) -> None:
+    """OSM layers carry a timestamp column; the first chat run failed on exactly that."""
+    import geopandas as gpd
+    import pandas as pd
+
+    gdf = gpd.read_file(path)
+    gdf["timestamp"] = pd.Timestamp("2026-11-14T20:02:00")
+    gdf.to_file(path)
+
+
 def _workspace(tmp_path: Path) -> Path:
     cache = tmp_path / "geocache"
     cache.mkdir()
     for name in ("stops.gpkg", "zones.gpkg", "district.gpkg"):
         shutil.copy(FIXTURES / name, cache / name)
+    _with_timestamps(cache / "zones.gpkg")
     (cache / "stops.gpkg.meta.json").write_text(json.dumps({"source": "connector/osm"}))
     (cache / "map.html").write_text("<html/>")
     calls = [

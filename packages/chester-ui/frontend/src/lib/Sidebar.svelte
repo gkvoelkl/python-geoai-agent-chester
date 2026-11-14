@@ -24,7 +24,7 @@
   }
 </script>
 
-<aside class="flex h-full flex-col border-r border-line bg-panel">
+<aside class="flex h-full min-h-0 flex-col border-r border-line bg-panel">
   <div class="p-3">
     <input
       class="w-full rounded-md border border-line bg-canvas px-3 py-1.5 text-sm outline-none

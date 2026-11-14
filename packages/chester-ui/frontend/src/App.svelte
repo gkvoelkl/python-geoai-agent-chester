@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { api } from './lib/api'
+  import Chat from './lib/Chat.svelte'
   import Details from './lib/Details.svelte'
   import MapView from './lib/MapView.svelte'
   import Sidebar from './lib/Sidebar.svelte'
@@ -25,8 +26,9 @@
   })
 </script>
 
-<div class="grid h-full" style="grid-template-rows: auto 1fr; grid-template-columns: 19rem 1fr">
-  <header class="col-span-2 flex items-center gap-4 border-b border-line bg-panel px-4 py-2">
+<div class="grid h-full overflow-hidden"
+     style="grid-template-rows: auto minmax(0, 1fr); grid-template-columns: 19rem minmax(0, 1fr) 24rem">
+  <header class="col-span-3 flex items-center gap-4 border-b border-line bg-panel px-4 py-2">
     <span class="text-base font-semibold tracking-tight">Chester</span>
     <span class="text-xs text-faint">
       {counts.data} Daten · {counts.prompts} Prompts · {counts.maps} Karten
@@ -44,4 +46,6 @@
     <div class="min-h-0"><MapView /></div>
     <div class="min-h-0"><TableView /></div>
   </main>
+
+  <Chat onTurnDone={load} />
 </div>
