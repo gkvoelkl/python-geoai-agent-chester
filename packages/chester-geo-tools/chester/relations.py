@@ -122,6 +122,10 @@ def produced_paths(result: Any, depth: int = 0) -> list[str]:
     for key, value in result.items():
         if key in PRODUCED_KEYS and isinstance(value, str):
             out.append(value)
+        elif key == "outputs" and isinstance(value, list):
+            # A chester-team ressort lists what it wrote here (found in the first live team
+            # run, 2026-11-15 — its layers were recorded as merely read).
+            out += [v for v in value if isinstance(v, str)]
         elif isinstance(value, dict | list):
             out += produced_paths(value, depth + 1)
     return out
@@ -180,11 +184,14 @@ def records_for_run(  # noqa: PLR0913  # each keyword is one field of the prompt
     """
     roles: dict[str, tuple[str, str]] = {}
     maps: list[dict] = []
+    team_maps: list[str] = []
     for call in calls:
         for raw in produced_paths(call.result):
             path = locate(raw, workspace)
             if path is None:
                 continue
+            if call.tool not in MAP_TOOLS and path.lower().endswith(".html"):
+                team_maps.append(path)  # a ressort's map: which layers it shows is not visible
             if call.tool in MAP_TOOLS or not _is_geodata(path):
                 if call.tool in MAP_TOOLS:
                     layers = [p for p in (locate(a, workspace) for a in argument_paths(call.args))
@@ -199,6 +206,10 @@ def records_for_run(  # noqa: PLR0913  # each keyword is one field of the prompt
             path = locate(raw, workspace)
             if path is not None and path not in roles:
                 roles[path] = ("input", call.tool)
+    # The orchestrator sees a ressort's map but not the `render_map` call inside it, so the
+    # layers are inferred — this run's data — and say so; a viewer may show one too many.
+    maps += [{"kind": "map", "id": m, "prompt": prompt_id, "layers": list(roles),
+              "style": None, "layers_inferred": True} for m in dict.fromkeys(team_maps)]
     if not roles and not maps:
         return []
     when = when or datetime.now(UTC).isoformat(timespec="seconds")

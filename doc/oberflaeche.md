@@ -1,0 +1,86 @@
+# Die Oberfläche
+
+Chesters eigene Weboberfläche zeigt, **was im Cache liegt und wie es entstanden ist**: die
+Daten, die Prompts, die sie geholt oder berechnet haben, die Karten, die mehrere Daten
+bündeln — als Karte, als Tabelle und als Graph. Rechts daneben chattest du mit Chester.
+
+```bash
+./start.sh               # Chester + Oberfläche, öffnet http://127.0.0.1:8800
+./start.sh --code        # mit Chester-Code (auch --team)
+./start.sh --dashboard   # das bisherige SelmaKit-Dashboard (:8501) statt der Oberfläche
+uv run ui.py --open      # nur die Oberfläche — zum Ansehen braucht sie kein Backend
+```
+
+Läuft das Backend schon, nutzt `start.sh` es mit. Die Oberfläche hört nur auf
+`127.0.0.1`; sie ist für den eigenen Rechner gedacht.
+
+![Die Oberfläche: Daten links, Karte und Tabelle in der Mitte, Chat rechts](img/oberflaeche.png)
+
+## Das Modell dahinter
+
+Drei Dinge und ihre Beziehungen:
+
+| | |
+|---|---|
+| **Daten** | ein Layer im Cache — Vektor oder Raster |
+| **Prompt** | ein Lauf: die Frage, die Antwort, Agent und Modell; bei Chester-Code die Programme |
+| **Karte** | eine Zusammenstellung aus mehreren Daten, so eingefärbt, wie Chester sie gezeichnet hat |
+
+Daten aus einem **Connector** (OSM, BKG, DGM1, WFS …) sind der **Input** eines Prompts, was
+er berechnet, ist sein **Output**. Dieselbe Datei kann Output des einen und Input des
+nächsten Prompts sein. Die Beziehungen liegen im Cache (`geocache/relations.jsonl`) und
+**verschwinden mit ihm**: Läuft eine Datei ab oder wird gelöscht, gehen ihre Beziehungen
+mit; ein Prompt ohne Daten und eine Karte ohne Layer verschwinden ebenfalls. Wird der Cache
+geleert, ist alles weg. Ein Lauf, der keine Daten erzeugt — eine reine Frage —, taucht
+deshalb nicht im Verlauf auf.
+
+## Was du siehst
+
+**Links** die eine Liste: Karten, Input, Output und Daten ohne Prompt (eigene Daten, Läufe
+von vor der Aufzeichnung), mit Filter. Der Reiter **Prompts** zeigt die bisherigen Fragen;
+ein Klick zeigt alle Daten eines Prompts.
+
+**In der Mitte** Karte und Tabelle, verknüpft: Ein Klick auf eine Zeile hebt das Objekt auf
+der Karte hervor und umgekehrt. Über der Karte schaltest du zwischen **Karte** und
+**Zusammenhang** um:
+
+- *Karte* — Vektoren in ihrer Farbe oder als Choroplethe mit Legende, wenn Chester sie so
+  gezeichnet hat (dieselben Klassen, dieselbe Farbskala). Raster erscheinen als Kacheln;
+  Geländemodelle mit **Schummerung** (Licht aus Nordwesten, abschaltbar), und unter dem
+  Mauszeiger steht der Wert — gelesen aus der Originaldatei, nicht aus der für die Anzeige
+  umgerechneten Kopie. Die Kopie entsteht beim ersten Ansehen einmalig (beim DGM1 von
+  Regensburg rund 20 s) und liegt mit im Cache.
+- *Zusammenhang* — ein Graph von links nach rechts: Input → Prompt → Output → Karte, an den
+  Kanten das Werkzeug, das den Schritt gemacht hat. Ein Klick wählt aus; die Kette bleibt
+  hell, der Rest wird blass. Stammt der Prompt von Chester-Code, steht sein **Programm**
+  daneben.
+
+**Rechts** der Chat. Oben wählst du Chester, Chester-Team oder Chester-Code; ein grüner
+Punkt zeigt, welches Backend läuft. Während eines Laufs stehen dort der **Plan** des
+Agenten, die Werkzeuge mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die
+Liste neu und wählt die neue Karte oder das neueste Ergebnis aus.
+
+Oben rechts öffnet **Einstellungen** die Konfiguration (`.chester/chester.json`) als Text.
+Gespeichert wird nur gültiges JSON mit einem Modell; die vorige Fassung bleibt als
+`chester.json.bak-ui` liegen, und wurde die Datei inzwischen anderswo geändert, wird nichts
+überschrieben. Die Änderung wirkt beim nächsten Start des Backends.
+
+## Grenzen
+
+- **Abbrechen bei Chester-Team** greift erst, wenn das gerade arbeitende Ressort fertig ist
+  — ein Ressort ist ein eigener Agent.
+- **Karten von Chester-Team**: Welche Layer ein Ressort in eine Karte zeichnet, sieht der
+  Orchestrator nicht. Die Oberfläche zeigt dann alle Daten des Laufs und schreibt
+  „Layer erschlossen“ dazu.
+- **Karten und Prompts aus der Zeit vor der Aufzeichnung** (vor November 2026) haben keine
+  Einfärbung und keine gespeicherte Antwort.
+- **Große Layer** werden ab 5000 Objekten gekürzt angezeigt; die Karte sagt es dann.
+
+## Für die Entwicklung
+
+Das Frontend (Svelte 5, TypeScript, MapLibre, Svelte Flow) liegt in
+`packages/chester-ui/frontend` und **gebaut** in dessen `dist/` — so braucht nur, wer daran
+arbeitet, Node. Nach einer Änderung `npm run build` und `dist/` mit einchecken;
+`./check.sh` merkt es sonst (Quell-Hash) und prüft mit installierten Abhängigkeiten auch
+die Typen (`svelte-check`). Aufbau und Fallen: Abschnitte `chester/ui/…` in der
+[Code-Map](./code-map.md).

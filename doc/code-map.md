@@ -86,14 +86,14 @@ legte seinen Cache so unter `packages/chester-mcp/` an, bis es auf die Suche nac
 > **Zwei Zählweisen, nicht verwechseln.** Das Bild zählt die Fähigkeiten, die zur
 > Laufzeit im Prompt stehen — dort zählen SelmaKits eigene Beiträge (`Planning`,
 > `ToolOutputLimits`, die Web-Instruktion) mit, die drei QGIS-Fähigkeiten dagegen nur,
-> wenn QGIS da ist: **24 / 85 ohne QGIS, 27 / 95 mit**. Die Tabelle unten zählt
-> Chesters eigene Capability-*Klassen*: **24**, unabhängig von QGIS. Dass beide
-> Zahlen im QGIS-losen Fall 24 ergeben, ist Zufall und nicht dieselbe Menge.
+> wenn QGIS da ist: **25 / 85 ohne QGIS, 28 / 95 mit**. Die Tabelle unten zählt
+> Chesters eigene Capability-*Klassen*: **25**, unabhängig von QGIS. Dass beide
+> Zahlen im QGIS-losen Fall 25 ergeben, ist Zufall und nicht dieselbe Menge.
 > **Diese Stelle ist die eine Quelle der Zählung**; andere Abschnitte verweisen
 > hierher, statt eine eigene Zahl zu führen. `tests/test_doc_counts.py` gleicht sie
 > (und die MCP-Zahl in `usage.md`) gegen `geo_capabilities()` ab — Stand 2026-10-05.
 
-## Die 24 Capabilities auf einen Blick
+## Die 25 Capabilities auf einen Blick
 
 Jede erbt von `AbstractCapability` und hat `get_instructions()` (erzwungen durch
 `tests/test_structure.py`). Die sechs ältesten stammen aus Phase 1/2 und bilden den
@@ -109,6 +109,7 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
 | `RunLogCapability` | `runtime.runlog` | *keine* — reiner Beobachter, kostet nichts im Prompt. Existiert, weil ein Dashboard-Lauf bis zum Ende keine lesbare Spur hinterlässt |
 | `ToolUsageCapability` | `runtime.usagelog` | *keine* — reiner Beobachter wie `RunLogCapability`, schreibt aber eine **einzige** Datei für alle Läufe: welches Werkzeug wann lief und wie es ausging. Trägt auch jeder Ressort-Agent von chester-team |
 | `NoneArgGuardCapability` | `runtime.argguard` | *keine* — macht aus der Zeichenkette `"None"`/`"null"` in einem Parameter, der null zulässt, ein echtes None, vor der Validierung und für jedes Werkzeug, auch innerhalb von `run_code`. Anlass: Nemotron schrieb `render_map(column="None")` |
+| `CancelCapability` | `runtime.cancel` | *keine* — beendet einen laufenden Lauf, wenn die Oberfläche es verlangt (Abbruchmarke unter `.chester/cancel/`), auch mitten in einem Modellaufruf (Phase UI.5) |
 | `RelationLogCapability` | `runtime.relationlog` | *keine* — reiner Beobachter: nach jedem Lauf, welche Daten der Prompt genutzt und erzeugt hat und welche Karte welche Daten bündelt (`chester/relations.py`, Phase UI.1) |
 | `PlanGuardCapability` | `runtime.planguard` | *keine* — beantwortet einen unveränderten Plan mit einer Korrektur statt mit „Plan updated"; die mechanische Hälfte dessen, was die Instruktion nur erbittet |
 | `PromptCacheCapability` | `runtime.promptcache` | *keine* — schaltet Anthropics Prompt-Cache ein, und nur dann, wenn `model.model` ein Anthropic-Modell nennt. Ohne das zahlt ein gehosteter Lauf den ~14k-Token-Instruktionsvorspann bei jedem seiner ~20 Schritte |
@@ -1584,6 +1585,11 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Oberfläche sie so einfärbt wie Chester statt einfarbig. Der Prompt trägt seine **Antwort**
   (`answer`, höchstens 8000 Zeichen; bei Abbruch der Grund) — so zeigt die Oberfläche den
   Verlauf nach einem Neuladen, ohne SelmaKits Sitzungen zu lesen, und er geht mit dem Cache.
+  **Chester-Team** (erster echter Lauf 2026-11-15): Ein Ressort meldet, was es schrieb, als
+  Liste unter `outputs` — anfangs nicht erkannt, die Layer galten als nur gelesen. Seine
+  Karte sieht der Orchestrator, nicht aber den `render_map`-Aufruf darin; die Layer einer
+  solchen Karte sind darum die Daten des Laufs und tragen `layers_inferred`, die Oberfläche
+  sagt „Layer erschlossen“.
   Bei Chester-Code trägt er dazu die **Programme** (`programs`): jedes `run_code`, das lief
   (ein abgelehntes erreicht `after_tool_execute` nicht), zusammen höchstens 30000 Zeichen. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
   und mit ihm weg**. `load()` behält nur, was noch auf der Platte liegt — eine Relation geht
@@ -1940,6 +1946,22 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   übersprungen, sonst zählten ihre Ergebnisse doppelt. Agent, Team oder Code liest er an
   den Aufrufen ab. Schreibt auch bei einem abgebrochenen Lauf (`on_run_error`) — dessen
   Dateien liegen trotzdem im Cache. Teil von `base_capabilities`.
+- `chester/cancelmark.py` (geo-tools) und `chester/runtime/cancel.py` — **Abbrechen** aus der
+  Oberfläche (Phase UI.5). SelmaKit kann einen Lauf nicht stoppen (ein Worker, eine
+  Warteschlange; ein geschlossener Strom stoppt nichts — geprüft 2026-11-15), ein Fork ist
+  ausgeschlossen. Darum stoppt der Lauf sich selbst: Die Oberfläche legt eine Marke nach dem
+  Sitzungsnamen an (`cancelmark`, in geo-tools, weil chester-ui nichts darüber importieren
+  darf), `CancelCapability` nimmt sie vor jedem Werkzeugaufruf und **während** eines
+  Modellaufrufs (`wrap_model_request`, auch im Strombetrieb aufgerufen) und wirft
+  `RunCancelled` — nie `asyncio.CancelledError`, denn den fängt der Worker des Gateways nicht,
+  und jeder spätere Lauf wäre tot. `before_run` räumt eine alte Marke weg. Grenze: Ein
+  Ressort von Chester-Team ist ein eigener Agent ohne die Capability; dort greift der
+  Abbruch erst am nächsten Schritt des Orchestrators. Tests: `tests/test_cancel.py`.
+- `chester/ui/settings.py` (chester-ui, Phase UI.5) — der Einstellungsdialog, den das
+  Dashboard hatte: `chester.json` als Text; geprüft (JSON-Objekt mit `model.model`, sonst
+  baut kein Gateway einen Agenten), vorher nach `chester.json.bak-ui` gesichert, atomar
+  geschrieben, und abgelehnt, wenn die Datei seit dem Laden anderswo geändert wurde
+  (`/valid_level`, Editor). Wirkt beim nächsten Gateway-Start. Tests: `tests/test_ui_settings.py`.
 - `chester/ui/data.py` und `chester/ui/server.py` (Paket **chester-ui**, Phase UI.2) — die
   JSON-Seite der eigenen Oberfläche: `/api/inventory` (die eine Liste: jeder Datensatz im
   Cache mit Rolle Input/Output und seinen Prompts, dazu die Karten aus
@@ -1984,6 +2006,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   die Daten außerhalb. Darum `min-w-0` **und** `grid-template-columns: minmax(0, 1fr)`.
   Antworten werden als Markdown gerendert und mit
   DOMPurify bereinigt (Modellausgabe ist ungeprüfter Text). Tests: `tests/test_ui_chat.py`.
+  Der Durchgriff schaltet für die eigene Sitzung einmal `/verbose on` (der öffentliche
+  Chat-Befehl): Nur dann schickt SelmaKit die Argumente eines Aufrufs — so zeigt der Chat den
+  **Plan** von `write_plan` als Kasten, der sich überschreibt, und ✓/✗ an den Werkzeugen.
   **Zusammenhang** (Phase UI.4, `GraphView.svelte`): Umschalter „Karte | Zusammenhang“ über
   der Karte; Knoten Prompt/Daten/Karte, Kanten Input → Prompt → Output (mit dem Werkzeug
   beschriftet) und Prompt → Karte, Daten → Karte; Anordnung von links nach rechts mit

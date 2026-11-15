@@ -5,6 +5,8 @@
   import Details from './lib/Details.svelte'
   import GraphView from './lib/GraphView.svelte'
   import MapView from './lib/MapView.svelte'
+  import Settings from './lib/Settings.svelte'
+  import { chosen, choose, type Theme } from './lib/theme'
   import Sidebar from './lib/Sidebar.svelte'
   import TableView from './lib/TableView.svelte'
   import { ui } from './lib/state.svelte'
@@ -19,6 +21,7 @@
   }
 
   onMount(load)
+  let settingsOpen = $state(false)
 
   const counts = $derived({
     data: ui.inventory?.datasets.length ?? 0,
@@ -38,6 +41,12 @@
     <button class="ml-auto rounded-md border border-line px-2.5 py-1 text-xs hover:bg-hover" onclick={load}>
       Neu laden
     </button>
+    <select class="rounded-md border border-line bg-panel px-1.5 py-1 text-xs" title="Darstellung"
+            value={chosen()} onchange={(e) => choose((e.currentTarget as HTMLSelectElement).value as Theme)}>
+      <option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option>
+    </select>
+    <button class="rounded-md border border-line px-2.5 py-1 text-xs hover:bg-hover"
+            onclick={() => (settingsOpen = true)}>Einstellungen</button>
   </header>
 
   <Sidebar />
@@ -64,6 +73,7 @@
 
   <Chat onTurnDone={load} />
 </div>
+{#if settingsOpen}<Settings onClose={() => (settingsOpen = false)} />{/if}
 
 <style>
   .view { border-radius: 0.3rem; padding: 0.2rem 0.6rem; color: var(--color-muted); }

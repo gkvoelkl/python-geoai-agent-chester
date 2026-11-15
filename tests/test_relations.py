@@ -179,3 +179,26 @@ def test_a_map_keeps_how_chester_coloured_it(tmp_path):
     assert styled["style"] == {"column": "hoehe", "scheme": "NaturalBreaks", "k": 7,
                                "cmap": "YlOrRd"}
     assert plain["style"] is None
+
+
+def test_a_team_ressort_reports_its_files_under_outputs(tmp_path):
+    """First live team run (2026-11-15): the ressort's layers came out as merely read and its
+    map was missing — a ressort lists what it wrote under `outputs`, a list."""
+    cache = _cache(tmp_path)
+    shutil.copy(cache / "stops.gpkg", cache / "pharmacies.gpkg")
+    (cache / "map.html").write_text("<html/>")
+    calls = [
+        relations.Call("ressort_data", {"task": "…"},
+                       {"ok": True, "ressort": "data",
+                        "outputs": [str(cache / "stops.gpkg"), str(cache / "pharmacies.gpkg")]}),
+        relations.Call("ressort_output", {"task": "…"},
+                       {"ok": True, "ressort": "output", "outputs": [str(cache / "map.html")]}),
+    ]
+    records = relations.records_for_run(calls, prompt_id="t", text="Apotheken", agent="team",
+                                        model="m", workspace=tmp_path)
+    relations.append(tmp_path, records)
+    graph = relations.load(tmp_path)
+    assert _roles(graph) == {"stops.gpkg": "input", "pharmacies.gpkg": "output"}
+    (m,) = graph.maps.values()
+    assert m["layers_inferred"] is True  # the orchestrator never sees the render_map call
+    assert {Path(p).name for p in m["layers"]} == {"stops.gpkg", "pharmacies.gpkg"}

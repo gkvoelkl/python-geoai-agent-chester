@@ -8,10 +8,10 @@
   import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
   import { onMount } from 'svelte'
   import { api, type FeatureCollection, type MapStyle, type RasterInfo } from './api'
+  import { DARK } from './theme'
   import { colours, legendRows, stepExpression } from './choropleth'
   import { PALETTE, datasetByKey, mapById, shownKeys, ui } from './state.svelte'
 
-  const DARK = window.matchMedia('(prefers-color-scheme: dark)').matches
   const STYLE = `https://tiles.openfreemap.org/styles/${DARK ? 'dark' : 'positron'}`
 
   let container: HTMLDivElement

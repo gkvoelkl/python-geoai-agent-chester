@@ -33,6 +33,9 @@
       <span>läuft ab {dataset.expires}</span>
     {:else if mapEntry}
       <span class="chip map">Karte</span><span>{mapEntry.datasets.length} Layer</span>
+      {#if mapEntry.layers_inferred}
+        <span title="Chester-Team: der Orchestrator sieht die Karte, nicht welche Layer ein Ressort hineinzeichnete — gezeigt werden die Daten des Laufs">Layer erschlossen</span>
+      {/if}
     {/if}
   </div>
 {/if}

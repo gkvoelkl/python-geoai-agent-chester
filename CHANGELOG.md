@@ -9,7 +9,31 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ## [Unreleased]
 
+### Neu
+
+- **Eigene Oberfläche** (Paket `chester-ui`, Svelte 5 + FastAPI): `./start.sh` startet
+  sie statt des SelmaKit-Dashboards (das gibt es weiter mit `--dashboard`). Sie zeigt die
+  Daten im Cache auf einer Karte und als Tabelle, getrennt nach **Input** (aus Connectoren)
+  und **Output** (von Prompts berechnet), die Karten, die mehrere Daten bündeln, die
+  bisherigen Prompts mit ihren Antworten, den **Zusammenhang** als Graph und daneben das
+  Programm von Chester-Code; rechts ein Chat mit Agent, Team oder Code, mit dem laufenden
+  Plan, einem Knopf zum **Abbrechen** und einem Dialog für die **Einstellungen**. Raster
+  erscheinen als Kacheln mit Schummerung und dem Wert unter dem Mauszeiger; Karten werden
+  so eingefärbt, wie Chester sie gezeichnet hat. Beschreibung:
+  [`doc/oberflaeche.md`](./doc/oberflaeche.md). Wer Chester nur benutzt, braucht dafür kein
+  Node — das Frontend liegt gebaut im Repository.
+- **Relationen zwischen Prompt, Daten und Karte** (`chester/relations.py`): Jeder Lauf hält
+  fest, welche Daten er geholt, gelesen und berechnet hat, welche Karte welche Daten bündelt
+  und wie sie eingefärbt ist, dazu Antwort und — bei Chester-Code — die Programme. Das liegt
+  im Cache und verschwindet mit ihm.
+- **Laufende Läufe abbrechen** (`CancelCapability`): auch mitten in einem Modellaufruf. Bei
+  Chester-Team greift der Abbruch erst am nächsten Schritt des Orchestrators.
+
 ### Behoben
+
+- **Startskripte hielten einen offenen Browser-Tab für einen belegten Port** — sie prüfen
+  jetzt nur lauschende Sockets. `start.sh` prüfte außerdem noch Ollama, obwohl Chester über
+  llama.cpp läuft; jetzt fragt es `/models` am konfigurierten Modellserver.
 
 - **Der Agent nahm in Bayern Copernicus (30 m) statt DGM1 (1 m)** — der Docstring von
   `fetch_dem` empfahl sich selbst als Standard für Gelände, `fetch_dgm1` warb nur für

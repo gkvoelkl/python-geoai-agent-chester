@@ -40,6 +40,8 @@ export interface MapEntry {
   prompt: string
   datasets: string[]
   style: MapStyle | null
+  /** A team map: its layers are this run's data, not read from the render_map call. */
+  layers_inferred?: boolean
 }
 
 export interface Classes {

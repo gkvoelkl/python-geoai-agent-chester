@@ -7,11 +7,11 @@
   import { Background, Controls, SvelteFlow, type Edge, type Node } from '@xyflow/svelte'
   import '@xyflow/svelte/dist/style.css'
   import FitSelection from './FitSelection.svelte'
+  import { DARK } from './theme'
   import ProgramPanel from './ProgramPanel.svelte'
   import { selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
 
   const W = 190, H = 46
-  const DARK = window.matchMedia('(prefers-color-scheme: dark)').matches
   const COLOURS = { prompt: '#ca8a04', input: '#0ea5e9', output: '#0d9488', map: '#8b5cf6', none: '#9ca3af' }
 
   type Kind = keyof typeof COLOURS

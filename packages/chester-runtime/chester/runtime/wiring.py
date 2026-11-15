@@ -19,6 +19,7 @@ from selmakit import default_capabilities
 
 from chester.geocache import GeoCache, start_periodic_sync
 from chester.runtime.argguard import NoneArgGuardCapability
+from chester.runtime.cancel import CancelCapability
 from chester.runtime.config import (
     CONFIG_NAME,
     STATE_DIR,
@@ -37,9 +38,8 @@ from chester.runtime.runlog import RunLogCapability
 from chester.runtime.skillguide import GeoSkillGuideCapability
 from chester.runtime.usagelog import ToolUsageCapability
 
-#: When the agent should reach for the web — and when explicitly not. Kept short:
-#: instructions are 31 % of the prompt budget, and measured, knowledge in the return
-#: value works better than knowledge in prose.
+#: When to reach for the web, and when not. Kept short: instructions are 31 % of the prompt
+#: budget, and measured, knowledge in the return value works better than in prose.
 _WEB_INSTRUCTIONS = """\
 ## Reading the web
 
@@ -77,11 +77,11 @@ def base_capabilities(workspace_dir: str = WORKSPACE_DIR, *, config_name: str = 
         # skills to load (chester-team's orchestrator, see `skills=False`).
         *([GeoSkillGuideCapability()] if skills else []),
         # No tools, no instructions, always on: run log (SelmaKit saves a session only at turn
-        # end), ledger (traces get deleted), "None" guard (`argguard`), data relations (UI.1).
+        # end), ledger, "None" guard (`argguard`), data relations (UI.1), the UI's cancel (UI.5).
         RunLogCapability(),
         ToolUsageCapability(),
         NoneArgGuardCapability(),
-        RelationLogCapability(workspace_dir),
+        RelationLogCapability(workspace_dir), CancelCapability(state_dir),
         # One tool, deliberately. `Planning` offers six core tools plus three for subtasks; all
         # Chester wants is the plan itself, kept current. The wider surface would cost prompt text
         # and tool slots for editing operations a model that rewrites the whole plan each time

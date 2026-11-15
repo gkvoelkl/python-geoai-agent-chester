@@ -64,7 +64,7 @@ def inventory(workspace: str) -> dict[str, Any]:
             "tool": next((e["tool"] for e in edges), None),
         })
     maps = [{"id": m["id"], "name": Path(m["id"]).stem, "prompt": m["prompt"],
-             "style": m.get("style"),
+             "style": m.get("style"), "layers_inferred": bool(m.get("layers_inferred")),
              "datasets": [key_of[os.path.realpath(p)] for p in m["layers"]
                           if os.path.realpath(p) in key_of]}
             for m in graph.maps.values()]

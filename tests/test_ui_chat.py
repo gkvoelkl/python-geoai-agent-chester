@@ -54,3 +54,25 @@ def test_the_stream_is_forwarded_unchanged_with_its_session(monkeypatch):
     assert _collect(chat.stream("code", "Puffer um Schulen")) == sse
     assert seen["url"] == "http://127.0.0.1:8200/webchat/stream"
     assert seen["body"]["user_id"] == "ui-code" and seen["body"]["text"] == "Puffer um Schulen"
+
+
+def test_the_ui_session_is_switched_to_verbose_once(monkeypatch):
+    """Only verbose streams carry `write_plan`'s plan and the tool results (✓/✗) — the UI
+    turns it on for its own session with the chat command, once, and hides the reply."""
+    texts: list[str] = []
+
+    def gateway(request: httpx.Request) -> httpx.Response:
+        texts.append(json.loads(request.content)["text"])
+        reply = b'data: {"type": "chunk", "text": "Verbose on"}\n\n' if texts[-1] == "/verbose on" \
+            else b'data: {"type": "chunk", "text": "ok"}\n\n'
+        return httpx.Response(200, stream=httpx.ByteStream(reply))
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(chat.httpx, "AsyncClient",
+                        lambda **kw: real_client(transport=httpx.MockTransport(gateway), **kw))
+    monkeypatch.setattr(chat, "port", lambda kind, config=None: 8000)
+    monkeypatch.setattr(chat, "_VERBOSE", set())
+    first = _collect(chat.stream("agent", "eins", session="t"))
+    _collect(chat.stream("agent", "zwei", session="t"))
+    assert texts == ["/verbose on", "eins", "zwei"]
+    assert b"Verbose on" not in first  # the command's reply is drained, not shown

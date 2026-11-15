@@ -5,8 +5,19 @@
 
   interface Agent { kind: string; label: string; port: number; up: boolean }
   interface Step { name: string; ok: boolean | null }
+  interface PlanItem { content?: string; active_form?: string; status?: string }
   interface Turn { prompt: string; answer: string; steps: Step[]; error: string; busy: boolean;
-                   started: string }
+                   started: string; plan: PlanItem[] }
+  // Same markers as the dashboard's plan panel (planpanel.py), so both read alike.
+  const MARK: Record<string, string> = { pending: '○', in_progress: '▶', completed: '✓',
+                                         cancelled: '✗', blocked: '⏸' }
+
+  function planOf(args: unknown): PlanItem[] | null {
+    try {
+      const parsed = typeof args === 'string' ? JSON.parse(args) : args
+      return Array.isArray(parsed?.items) ? parsed.items : null
+    } catch { return null }
+  }
 
   let { onTurnDone }: { onTurnDone: () => Promise<void> } = $props()
 
@@ -39,7 +50,12 @@
 
   function apply(turn: Turn, event: Record<string, unknown>) {
     if (event.type === 'chunk') turn.answer += String(event.text ?? '')
-    else if (event.type === 'tool') turn.steps.push({ name: String(event.name), ok: null })
+    else if (event.type === 'tool') {
+      // The plan is state, not one more event: the newest write_plan replaces the box.
+      const plan = event.name === 'write_plan' ? planOf(event.args) : null
+      if (plan) turn.plan = plan
+      else turn.steps.push({ name: String(event.name), ok: null })
+    }
     else if (event.type === 'tool_result') {
       const step = [...turn.steps].reverse().find((s) => s.name === event.name && s.ok === null)
       if (step) step.ok = !event.error
@@ -62,7 +78,8 @@
     const prompt = text.trim()
     if (!prompt || busy) return
     text = ''
-    turns.push({ prompt, answer: '', steps: [], error: '', busy: true, started: new Date().toISOString() })
+    turns.push({ prompt, answer: '', steps: [], error: '', busy: true, started: new Date().toISOString(),
+                 plan: [] })
     const turn = turns[turns.length - 1]
     scrollDown()
     try {
@@ -98,6 +115,14 @@
     loadAgents()
   }
 
+  let stopping = $state(false)
+  async function stop() {
+    stopping = true
+    await fetch('/api/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                 body: JSON.stringify({ agent }) })
+  }
+  $effect(() => { if (!busy) stopping = false })
+
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
   }
@@ -113,7 +138,7 @@
     {/each}
   </div>
 
-  <div class="flex-1 space-y-4 overflow-y-auto p-3 text-sm" bind:this={log}>
+  <div class="flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-3 text-sm" bind:this={log}>
     {#each history as p (p.id)}
       <button class="ml-6 block w-[calc(100%-1.5rem)] rounded-lg bg-selected px-3 py-2 text-left"
               onclick={() => selectPrompt(p.id)} title="Daten dieses Prompts zeigen">
@@ -132,6 +157,20 @@
     {/if}
     {#each turns as t, i (i)}
       <div class="ml-6 rounded-lg bg-selected px-3 py-2">{t.prompt}</div>
+      {#if t.plan.length}
+        <div class="rounded-lg border border-line px-3 py-2 text-xs">
+          <div class="mb-1 font-medium text-ink">
+            Plan · {t.plan.filter((p) => p.status === 'completed').length}/{t.plan.length}
+          </div>
+          {#each t.plan as p, j (j)}
+            <div class:font-semibold={p.status === 'in_progress'}
+                 class:opacity-55={p.status === 'completed' || p.status === 'cancelled'}>
+              {MARK[p.status ?? 'pending'] ?? '•'}
+              {(p.status === 'in_progress' && p.active_form) || p.content}
+            </div>
+          {/each}
+        </div>
+      {/if}
       {#if t.steps.length}
         <div class="flex flex-wrap gap-1">
           {#each t.steps as s, j (j)}
@@ -142,7 +181,13 @@
       {/if}
       {#if t.answer}<div class="answer leading-relaxed">{@html markdown(t.answer)}</div>{/if}
       {#if t.error}<div class="text-xs text-red-500">{t.error}</div>{/if}
-      {#if t.busy}<div class="text-xs text-faint">Chester arbeitet…</div>{/if}
+      {#if t.busy}
+        <div class="flex items-center gap-2 text-xs text-faint">
+          {stopping ? 'Wird abgebrochen …' : 'Chester arbeitet …'}
+          <button class="rounded border border-line px-2 py-0.5 text-red-500 hover:bg-hover disabled:opacity-50"
+                  onclick={stop} disabled={stopping}>Abbrechen</button>
+        </div>
+      {/if}
     {/each}
   </div>
 
@@ -161,9 +206,11 @@
   .step { border: 1px solid var(--color-line); border-radius: 9999px; padding: 0 0.5rem;
           font-size: 0.7rem; color: var(--color-muted); }
   .step.fail { color: rgb(239 68 68); border-color: rgb(239 68 68 / 0.4); }
+  .answer { overflow-wrap: anywhere; }  /* long workspace paths broke the panel's width */
   .answer :global(p) { margin: 0.4rem 0; }
   .answer :global(ul), .answer :global(ol) { margin: 0.4rem 0; padding-left: 1.2rem; list-style: disc; }
-  .answer :global(table) { margin: 0.5rem 0; border-collapse: collapse; font-size: 0.75rem; }
+  .answer :global(table) { margin: 0.5rem 0; border-collapse: collapse; font-size: 0.75rem;
+                           display: block; max-width: 100%; overflow-x: auto; }
   .answer :global(th), .answer :global(td) { border: 1px solid var(--color-line); padding: 0.2rem 0.45rem;
                                              text-align: left; vertical-align: top; }
   .answer :global(code) { font-size: 0.75rem; background: var(--color-hover); border-radius: 0.25rem;

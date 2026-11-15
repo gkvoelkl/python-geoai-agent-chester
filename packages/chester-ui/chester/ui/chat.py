@@ -31,6 +31,20 @@ AGENTS = {  # kind → (label, where the port sits in the config, default port)
 HOST = "127.0.0.1"
 #: How long one turn may run before the pass-through gives up (Chester runs take minutes).
 TURN_TIMEOUT_S = 1800
+#: Sessions this process already switched to ``/verbose on``. SelmaKit sends a tool call's
+#: arguments (the plan of ``write_plan``) and tool results only in verbose mode; the UI turns
+#: it on for its own session through the chat command — the public way, no session files.
+_VERBOSE: set[str] = set()
+
+
+async def _ensure_verbose(client: httpx.AsyncClient, url: str, user_id: str) -> None:
+    if user_id in _VERBOSE:
+        return
+    body = {"user_id": user_id, "text": "/verbose on", "user_name": "UI"}
+    async with client.stream("POST", url, json=body) as response:
+        async for _chunk in response.aiter_raw():
+            pass  # a command answers at once; drain it so the turn after it starts clean
+    _VERBOSE.add(user_id)
 
 
 def _config(state_dir: str = STATE_DIR) -> dict:
@@ -61,6 +75,18 @@ def agents(config: dict | None = None) -> list[dict]:
             for k, (label, _path, _default) in AGENTS.items()]
 
 
+def session_key(kind: str, session: str = "ui") -> str:
+    """The gateway session the UI's chat runs in — also the name of its cancel marker."""
+    return f"{session}-{kind}"
+
+
+def cancel(kind: str) -> str:
+    """Ask the running turn of ``kind`` to stop (``chester.runtime.cancel`` in the gateway)."""
+    from chester import cancelmark
+
+    return str(cancelmark.request(session_key(kind)))
+
+
 async def stream(kind: str, text: str, session: str = "ui") -> AsyncIterator[bytes]:
     """Forward one turn to the gateway of ``kind``; its events, byte for byte.
 
@@ -68,9 +94,10 @@ async def stream(kind: str, text: str, session: str = "ui") -> AsyncIterator[byt
     chat can say which start script is missing.
     """
     url = f"http://{HOST}:{port(kind)}/webchat/stream"
-    body = {"user_id": f"{session}-{kind}", "text": text, "user_name": "UI"}
+    body = {"user_id": session_key(kind, session), "text": text, "user_name": "UI"}
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(TURN_TIMEOUT_S, connect=3)) as client:
+            await _ensure_verbose(client, url, body["user_id"])
             async with client.stream("POST", url, json=body) as response:
                 async for chunk in response.aiter_raw():
                     yield chunk

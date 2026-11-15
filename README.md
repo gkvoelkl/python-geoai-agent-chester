@@ -239,7 +239,8 @@ Sie zeigt alle Daten im Cache auf einer Karte und als Tabelle, getrennt nach Inp
 Connectoren) und Output (von Prompts berechnet), die Karten, die mehrere Daten bündeln, die
 bisherigen Prompts mit ihren Antworten und den Zusammenhang als Graph; rechts chattest du
 mit Chester. Im Hintergrund laufen zwei Teile: das Agent-Backend (Port `:8000`) und die
-Oberfläche. `Strg-C` beendet beides; läuft das Backend schon, wird es mitbenutzt.
+Oberfläche. `Strg-C` beendet beides; läuft das Backend schon, wird es mitbenutzt. Was die
+Oberfläche alles zeigt: [`doc/oberflaeche.md`](./doc/oberflaeche.md).
 
 ```bash
 ./start.sh --code        # mit Chester-Code (auch --team)

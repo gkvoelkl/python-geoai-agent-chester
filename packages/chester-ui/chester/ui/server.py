@@ -7,8 +7,8 @@ frontend is built into ``frontend/dist`` and **checked in**, so running Chester'
 Routes: ``/api/inventory`` (the one list), ``/api/geojson?key=…``, ``/api/table?key=…``,
 ``/api/raster?key=…`` (builds the display copy, ``chester.ui.rasters``) and
 ``/api/tiles/{z}/{x}/{y}.png?key=…``, ``/api/agents`` and ``POST /api/chat`` (UI.3,
-``chester.ui.chat``); everything else is the frontend. Started by ``ui.py``
-at the repository root.
+``chester.ui.chat``), ``GET/PUT /api/settings`` (``chester.ui.settings``); everything else
+is the frontend. Started by ``ui.py`` at the repository root.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from chester.ui import chat, data, rasters
+from chester.ui import chat, data, rasters, settings
 
 #: The built frontend — next to this package, not inside the namespace package.
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -51,23 +51,50 @@ def _mount_frontend(app: FastAPI) -> None:
         return _NOT_BUILT
 
 
+class SettingsIn(BaseModel):
+    text: str
+    mtime: int
+
+
 class ChatIn(BaseModel):
     agent: str = "agent"
-    text: str
+    text: str = ""
 
 
 def create_app(workspace: str) -> FastAPI:
     app = FastAPI(title="Chester UI", docs_url="/api/docs", openapi_url="/api/openapi.json")
     _data_routes(app, workspace)
     _chat_routes(app)
+    _settings_routes(app)
     _mount_frontend(app)
     return app
+
+
+def _settings_routes(app: FastAPI) -> None:
+    @app.get("/api/settings")
+    def read_settings() -> dict:
+        return settings.read()
+
+    @app.put("/api/settings")
+    def write_settings(incoming: SettingsIn) -> dict:
+        try:
+            return settings.write(incoming.text, incoming.mtime)
+        except settings.Conflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
 
 def _chat_routes(app: FastAPI) -> None:
     @app.get("/api/agents")
     def agents() -> list[dict]:
         return chat.agents()
+
+    @app.post("/api/cancel")
+    def cancel_turn(incoming: ChatIn) -> dict:
+        if incoming.agent not in chat.AGENTS:
+            raise HTTPException(422, f"unknown agent {incoming.agent!r}")
+        return {"marker": chat.cancel(incoming.agent)}
 
     @app.post("/api/chat")
     def chat_turn(incoming: ChatIn) -> StreamingResponse:
