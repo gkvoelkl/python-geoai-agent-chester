@@ -59,10 +59,11 @@
 
   function clear() {
     for (const id of drawn) {
-      for (const suffix of ['-fill', '-line', '-point', '-raster']) {
+      for (const suffix of ['-fill', '-line', '-point', '-raster', '-centre']) {
         if (map!.getLayer(id + suffix)) map!.removeLayer(id + suffix)
       }
       if (map!.getSource(id)) map!.removeSource(id)
+      if (map!.getSource(id + '-centres')) map!.removeSource(id + '-centres')
     }
     drawn = []
     highlighted = null
@@ -75,15 +76,25 @@
                  filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
                  paint: { 'fill-color': colour as string,
                           'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false],
-                                           0.85, typeof colour === 'string' ? 0.22 : 0.65] } })
+                                           0.85, typeof colour === 'string' ? 0.35 : 0.65] } })
     m.addLayer({ id: id + '-line', type: 'line', source: id,
                  filter: ['in', ['geometry-type'], ['literal', LINES]],
-                 paint: { 'line-color': typeof colour === 'string' ? colour : '#555', 'line-width': 1.6, ...(dashed ? { 'line-dasharray': [2, 2] } : {}) } })
+                 paint: { 'line-color': typeof colour === 'string' ? colour : '#555', 'line-width': 2, ...(dashed ? { 'line-dasharray': [2, 2] } : {}) } })
     m.addLayer({ id: id + '-point', type: 'circle', source: id,
                  filter: ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]],
                  paint: { 'circle-color': colour as string, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2,
                           'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 9, 5.5] } })
-    for (const suffix of ['-fill', '-point']) {
+    // Small polygons (building footprints) are a few pixels at city scale and vanish; a
+    // marker at their centre stands in until zoom 15.5, where a 20 m building is visible.
+    // Large polygons (districts) never get one (2026-11-15: supermarket footprints).
+    const centres = smallCentres(data as FeatureCollectionLike)
+    if (centres.features.length) {
+      m.addSource(id + '-centres', { type: 'geojson', data: centres as GeoJSONSourceSpecification['data'] })
+      m.addLayer({ id: id + '-centre', type: 'circle', source: id + '-centres', maxzoom: 15.5,
+                   paint: { 'circle-color': colour as string, 'circle-radius': 5,
+                            'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } })
+    }
+    for (const suffix of ['-fill', '-point', '-centre']) {
       m.on('click', id + suffix, (e) => {
         const f = e.features?.[0]
         if (f && typeof f.id === 'number') { ui.focus = key; ui.feature = f.id }
@@ -115,6 +126,38 @@
       `Werte ${info.min.toLocaleString('de-DE')} – ${info.max.toLocaleString('de-DE')} (2.–98. Perzentil), Farbskala terrain`
   }
 
+  type FeatureCollectionLike = { features: { id?: number; geometry: { type: string; coordinates: unknown };
+                                            properties: Record<string, unknown> }[] }
+  const SMALL_M = 300
+
+  function smallCentres(fc: FeatureCollectionLike) {
+    const features = []
+    for (const f of fc.features ?? []) {
+      if (f.geometry?.type !== 'Polygon' && f.geometry?.type !== 'MultiPolygon') continue
+      const flat = (JSON.stringify(f.geometry.coordinates).match(/-?\d+\.?\d*/g) ?? []).map(Number)
+      const xs = flat.filter((_, i) => i % 2 === 0), ys = flat.filter((_, i) => i % 2 === 1)
+      if (!xs.length) continue
+      const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+      const lat = (s + n) / 2
+      const span = Math.hypot((e - w) * 111320 * Math.cos((lat * Math.PI) / 180), (n - s) * 110540)
+      if (span >= SMALL_M) continue
+      features.push({ type: 'Feature', id: f.id, properties: f.properties,
+                      geometry: { type: 'Point', coordinates: [(w + e) / 2, lat] } })
+    }
+    return { type: 'FeatureCollection', features }
+  }
+
+  // Zoom to what is drawn, read from the features themselves. The inventory's extent is
+  // missing for mixed-geometry layers, and a cap at zoom 16 left building footprints a few
+  // pixels wide — polygons "not visible" (2026-11-15).
+  function extendByFeatures(bounds: LngLatBounds, fc: FeatureCollection) {
+    for (const f of fc.features) {
+      const flat = (JSON.stringify(f.geometry ?? []).match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g) ?? [])
+        .map(Number)
+      for (let j = 0; j + 1 < flat.length; j += 2) bounds.extend([flat[j], flat[j + 1]])
+    }
+  }
+
   function bboxFeature(b: [number, number, number, number]) {
     const [w, s, e, n] = b
     return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {},
@@ -142,8 +185,8 @@
       const d = datasetByKey(key)
       if (!d) continue
       const colour = PALETTE[i % PALETTE.length]
-      if (d.extent_wgs84) bounds.extend(d.extent_wgs84 as LngLatBoundsLike)
       if (d.kind === 'raster') {
+        if (d.extent_wgs84) bounds.extend(d.extent_wgs84 as LngLatBoundsLike)
         await addRaster(`ds${i}`, key, d.extent_wgs84, colour)
         if (keys !== currentKeys) return
         continue
@@ -157,12 +200,14 @@
       const fill = await choropleth(key, style, d.name)
       if (keys !== currentKeys) return
       addLayer(`ds${i}`, key, fc, fill ?? colour)
+      extendByFeatures(bounds, fc)
       if (fc.truncated) note = `${d.name}: ${fc.features.length} von ${fc.total} Objekten gezeigt.`
+      if (!fc.features.length) note = `${d.name}: leer (0 Objekte).`
     }
     // Leave room on the right for the legends, or they cover the data they explain.
     const right = legend || keys.length > 1 ? 230 : 50
     if (!bounds.isEmpty()) {
-      map!.fitBounds(bounds, { padding: { top: 50, bottom: 50, left: 50, right }, maxZoom: 16,
+      map!.fitBounds(bounds, { padding: { top: 50, bottom: 50, left: 50, right }, maxZoom: 18,
                                duration: 700 })
     }
   }

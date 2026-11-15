@@ -2010,6 +2010,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Der Durchgriff schaltet für die eigene Sitzung einmal `/verbose on` (der öffentliche
   Chat-Befehl): Nur dann schickt SelmaKit die Argumente eines Aufrufs — so zeigt der Chat den
   **Plan** von `write_plan` als Kasten, der sich überschreibt, und ✓/✗ an den Werkzeugen.
+  Die Karte zoomt auf die **gezeichneten Objekte** selbst (bis Stufe 18), nicht auf die
+  Ausdehnung aus dem Inventar — die fehlt bei gemischten Ebenen, und mit der alten Grenze
+  Stufe 16 blieben Gebäudeumrisse wenige Pixel groß (2026-11-15).
   **Layout** (seit 2026-11-15): Liste | Chat | Anzeige; die Anzeige hat die Reiter „Karte |
   Tabelle | Zusammenhang“, die Karte bleibt unter den anderen geladen (Ausschnitt bleibt).
   **Zusammenhang** (Phase UI.4, `GraphView.svelte`): Knoten Prompt/Daten/Karte, Kanten Input → Prompt → Output (mit dem Werkzeug
