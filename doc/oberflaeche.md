@@ -37,6 +37,10 @@ deshalb nicht im Verlauf auf.
 
 ## Was du siehst
 
+Die drei Spalten — Daten, Dialog, Anzeige — sind verschieden breit einstellbar: Die Grenzen
+dazwischen lassen sich mit der Maus ziehen, ein Doppelklick stellt die Ausgangsbreite
+wieder her. Der Browser merkt sich die Breiten.
+
 **Links** die eine Liste: Karten, Input, Output und Daten ohne Prompt (eigene Daten, Läufe
 von vor der Aufzeichnung), mit Filter. Der Reiter **Prompts** zeigt die bisherigen Fragen;
 ein Klick zeigt alle Daten eines Prompts.

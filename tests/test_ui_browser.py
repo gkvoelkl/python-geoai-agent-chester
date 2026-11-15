@@ -156,3 +156,27 @@ def test_arrow_keys_recall_earlier_prompts(ui_url, browser):
     box.press("ArrowDown")
     assert box.input_value() == "mein Entwurf"
     page.close()
+
+
+def test_column_borders_can_be_dragged(ui_url, browser):
+    """List | chat | views: the borders move with the mouse, stop at a minimum width, and the
+    widths survive a reload (2026-11-15)."""
+    page = browser.new_page(viewport={"width": 1440, "height": 800})
+    page.goto(ui_url)
+    page.wait_for_selector("aside.chat")
+    chat = _box(page, "aside.chat")
+    page.mouse.move(chat["right"], 400)
+    page.mouse.down()
+    page.mouse.move(chat["right"] + 120, 400, steps=5)
+    page.mouse.up()
+    wider = _box(page, "aside.chat")
+    assert abs(wider["width"] - (chat["width"] + 120)) <= 2, (chat, wider)
+    page.mouse.move(wider["right"], 400)
+    page.mouse.down()
+    page.mouse.move(0, 400, steps=5)  # far past the left edge
+    page.mouse.up()
+    assert _box(page, "aside.chat")["width"] >= 319  # the chat keeps its minimum
+    page.reload()
+    page.wait_for_selector("aside.chat")
+    assert abs(_box(page, "aside.chat")["width"] - 320) <= 2  # remembered
+    page.close()

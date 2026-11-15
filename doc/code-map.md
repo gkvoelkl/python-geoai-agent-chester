@@ -2013,7 +2013,10 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Die Karte zoomt auf die **gezeichneten Objekte** selbst (bis Stufe 18), nicht auf die
   Ausdehnung aus dem Inventar — die fehlt bei gemischten Ebenen, und mit der alten Grenze
   Stufe 16 blieben Gebäudeumrisse wenige Pixel groß (2026-11-15).
-  **Layout** (seit 2026-11-15): Liste | Chat | Anzeige; die Anzeige hat die Reiter „Karte |
+  **Layout** (seit 2026-11-15): Liste | Chat | Anzeige, die Grenzen ziehbar
+  (`columns.svelte.ts`, Breiten im `localStorage`, Mindestbreiten). Alle drei Spalten haben
+  feste Rasterplätze — die Griffe haben welche, und eine automatisch platzierte Spalte rutschte
+  sonst in die nächste freie Zelle; die Anzeige hat die Reiter „Karte |
   Tabelle | Zusammenhang“, die Karte bleibt unter den anderen geladen (Ausschnitt bleibt).
   **Zusammenhang** (Phase UI.4, `GraphView.svelte`): Knoten Prompt/Daten/Karte, Kanten Input → Prompt → Output (mit dem Werkzeug
   beschriftet) und Prompt → Karte, Daten → Karte; Anordnung von links nach rechts mit
