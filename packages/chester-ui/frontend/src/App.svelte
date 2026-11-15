@@ -36,7 +36,8 @@
 <div class="grid h-full overflow-hidden"
      style="grid-template-rows: auto minmax(0, 1fr); grid-template-columns: 19rem minmax(24rem, 1fr) minmax(0, 1.35fr)">
   <header class="col-span-3 flex items-center gap-4 border-b border-line bg-panel px-4 py-2">
-    <span class="text-base font-semibold tracking-tight">Chester</span>
+    <img src="/chester.png" alt="" class="h-7 w-7 rounded-full ring-1 ring-line" />
+    <span class="-ml-2 text-base font-semibold tracking-tight">Chester</span>
     <span class="text-xs text-faint">
       {counts.data} Daten · {counts.prompts} Prompts · {counts.maps} Karten
     </span>

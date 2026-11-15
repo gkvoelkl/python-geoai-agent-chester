@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { markdown } from './markdown'
-  import { promptsNewestFirst, selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
+  import { promptsNewestFirst, selectLastOutputs, selectMap, selectPrompt, ui } from './state.svelte'
 
   interface Agent { kind: string; label: string; port: number; up: boolean }
   interface Step { name: string; ok: boolean | null }
   interface PlanItem { content?: string; active_form?: string; status?: string }
   interface Turn { prompt: string; answer: string; steps: Step[]; error: string; busy: boolean;
-                   started: string; plan: PlanItem[] }
+                   started: string; plan: PlanItem[]; agent: string }
   // Same markers as the dashboard's plan panel (planpanel.py), so both read alike.
   const MARK: Record<string, string> = { pending: '○', in_progress: '▶', completed: '✓',
                                          cancelled: '✗', blocked: '⏸' }
@@ -70,8 +70,7 @@
     if (!newest) return
     const map = inv.maps.find((m) => m.prompt === newest.id)
     if (map) return selectMap(map.id)
-    const out = inv.datasets.filter((d) => d.prompts.includes(newest.id) && d.role === 'output').at(-1)
-    if (out) selectDataset(out.dataset)
+    selectLastOutputs(newest.id)
   }
 
   async function send() {
@@ -79,7 +78,7 @@
     if (!prompt || busy) return
     text = ''
     turns.push({ prompt, answer: '', steps: [], error: '', busy: true, started: new Date().toISOString(),
-                 plan: [] })
+                 plan: [], agent })
     const turn = turns[turns.length - 1]
     scrollDown()
     try {
@@ -115,11 +114,25 @@
     loadAgents()
   }
 
+  // A run takes minutes: the clock and the current step show it is alive, not hung.
+  let now = $state(Date.now())
+  $effect(() => {
+    if (!busy) return
+    const timer = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(timer)
+  })
+  function elapsed(t: Turn): string {
+    const s = Math.max(0, Math.round((now - Date.parse(t.started)) / 1000))
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  }
+
   let stopping = $state(false)
-  async function stop() {
+  // The cancel goes to the agent that runs the turn, not to whatever is selected now —
+  // switching mid-run once sent it to the wrong gateway and the run went on (2026-11-15).
+  async function stop(turn: Turn) {
     stopping = true
     await fetch('/api/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                 body: JSON.stringify({ agent }) })
+                                 body: JSON.stringify({ agent: turn.agent }) })
   }
   $effect(() => { if (!busy) stopping = false })
 
@@ -131,8 +144,9 @@
 <aside class="chat flex h-full min-h-0 flex-col bg-panel">
   <div class="flex gap-1 border-b border-line p-2">
     {#each agents as a (a.kind)}
-      <button class="agent" class:on={agent === a.kind} onclick={() => (agent = a.kind)}
-              title={a.up ? `läuft auf :${a.port}` : `nicht gestartet (:${a.port})`}>
+      <button class="agent" class:on={agent === a.kind} onclick={() => (agent = a.kind)} disabled={busy}
+              title={busy ? 'Während eines Laufs fest — erst abwarten oder abbrechen'
+                     : a.up ? `läuft auf :${a.port}` : `nicht gestartet (:${a.port})`}>
         <span class="h-1.5 w-1.5 rounded-full {a.up ? 'bg-emerald-500' : 'bg-faint'}"></span>{a.label}
       </button>
     {/each}
@@ -182,10 +196,21 @@
       {#if t.answer}<div class="answer leading-relaxed">{@html markdown(t.answer)}</div>{/if}
       {#if t.error}<div class="text-xs text-red-500">{t.error}</div>{/if}
       {#if t.busy}
-        <div class="flex items-center gap-2 text-xs text-faint">
-          {stopping ? 'Wird abgebrochen …' : 'Chester arbeitet …'}
-          <button class="rounded border border-line px-2 py-0.5 text-red-500 hover:bg-hover disabled:opacity-50"
-                  onclick={stop} disabled={stopping}>Abbrechen</button>
+        <div class="working flex items-center gap-3 rounded-lg border border-line px-3 py-2">
+          <span class="avatar relative h-9 w-9 flex-none">
+            <span class="ring absolute inset-0 rounded-full"></span>
+            <img src="/chester.png" alt="" class="relative h-9 w-9 rounded-full" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium text-ink">
+              {stopping ? 'Wird abgebrochen' : 'Chester arbeitet'}<span class="dots"><i>.</i><i>.</i><i>.</i></span>
+            </span>
+            <span class="block truncate text-xs text-faint tabular-nums">
+              {elapsed(t)}{t.steps.length ? ` · ${t.steps[t.steps.length - 1].name}` : ' · denkt nach'}
+            </span>
+          </span>
+          <button class="rounded border border-line px-2 py-0.5 text-xs text-red-500 hover:bg-hover disabled:opacity-50"
+                  onclick={() => stop(t)} disabled={stopping}>Abbrechen</button>
         </div>
       {/if}
     {/each}
@@ -203,6 +228,19 @@
   .agent { display: flex; align-items: center; gap: 0.35rem; border-radius: 0.375rem;
            padding: 0.2rem 0.55rem; font-size: 0.75rem; color: var(--color-muted); }
   .agent.on { background: var(--color-selected); color: var(--color-ink); }
+  .agent:disabled:not(.on) { opacity: 0.4; cursor: not-allowed; }
+  .working { background: var(--color-selected); }
+  .avatar img { animation: bob 1.6s ease-in-out infinite; }
+  .ring { background: var(--color-accent); animation: pulse 1.6s ease-out infinite; }
+  .dots i { font-style: normal; animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: 0.2s; }
+  .dots i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes pulse { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.6); opacity: 0; } }
+  @keyframes blink { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .avatar img, .ring, .dots i { animation: none; }
+  }
   .step { border: 1px solid var(--color-line); border-radius: 9999px; padding: 0 0.5rem;
           font-size: 0.7rem; color: var(--color-muted); }
   .step.fail { color: rgb(239 68 68); border-color: rgb(239 68 68 / 0.4); }

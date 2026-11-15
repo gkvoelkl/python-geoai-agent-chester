@@ -232,10 +232,11 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   `coder.effective_config` schreibt `.chester/<name>.code.json` mit Telegram aus),
   Gateway + Dashboard, Test-Bench. `dashboard.py` und `test_app.py` zeigen „Chester-Code"
   bei `CHESTER_AGENT=code`; `./test.sh --code` übergibt an `test_code.sh`.
-- `start.sh` — startet ein Gateway (`--code`/`--team`, sonst der Agent) und **seit
+- `start.sh` — startet ein oder mehrere Gateways (`--agent`, `--code`, `--team`, auch
+  zusammen; ohne Angabe der Agent) und **seit
   2026-11-14 die eigene Oberfläche** (`ui.py`, :8800); `--dashboard` startet stattdessen das
-  SelmaKit-Dashboard. Ein Gateway, das schon läuft, wird mitbenutzt; Strg-C beendet nur, was
-  das Skript gestartet hat. Ports prüfen alle Startskripte mit `lsof -sTCP:LISTEN` — ohne
+  SelmaKit-Dashboard. Ein Gateway oder eine Oberfläche, die schon läuft, wird mitbenutzt;
+  Strg-C beendet nur, was das Skript gestartet hat. Ports prüfen alle Startskripte mit `lsof -sTCP:LISTEN` — ohne
   zählte ein offener Browser-Tab als „Port belegt“.
 - `ui.py` — startet die **eigene Oberfläche** (Phase UI, Paket chester-ui) auf
   `http://127.0.0.1:8800` (`--port`, `--open`, `--workspace`). Liest nur den Workspace,

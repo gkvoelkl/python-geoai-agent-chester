@@ -27,10 +27,8 @@ def _checked_route_guard(ctx, code: str,
                          available_tools: frozenset[str] | None = None) -> dict | None:
     """Refuse, **once**, a snippet that rebuilds a checked function.
 
-    ``available_tools`` are the tool names the caller can actually reach — a ressort
-    passes its own slice, the single agent passes nothing because it has them all. It
-    decides *how* the refusal points at a route, not whether it refuses (see
-    :func:`_refusal`).
+    ``available_tools``: the tools the caller reaches (a ressort's slice, or nothing for
+    the single agent) — decides *how* the refusal points at a route (:func:`_refusal`).
 
     Measured 2026-09-06 (`buffer-schools-500m`, QGIS off): the agent found
     `geo_python_run` at once — and wrote raw geopandas in it three times. Correct on
@@ -154,10 +152,12 @@ def build_geo_python_run(ws: str,
         `write_vector(gdf, path)` puts the file in the GeoCache, stamps its
         provenance and reports it back. Both are recorded in `calls`.
 
-        For a single standard operation prefer the named tools (`vector_filter`,
-        `vector_overlay`, `vector_split_by_geometry`, `qgis_run` when QGIS is
-        present) — they carry their own checks. This is the escape hatch for what
-        none of them expresses.
+        **A selection the answer names is a layer.** Supermarkets within 500 m, the
+        five tallest buildings: `write_vector` exactly that set — a list only in the
+        answer is neither on the map nor checkable (2026-11-15: four supermarkets
+        listed, no layer, the map showed all 39). Prefer the named tools for single
+        operations (`vector_filter`, `vector_overlay`, `qgis_run` with QGIS); this
+        is the escape hatch for what none of them expresses.
         """
         from chester.geo_python import GeoPythonError, run_geo_python
 

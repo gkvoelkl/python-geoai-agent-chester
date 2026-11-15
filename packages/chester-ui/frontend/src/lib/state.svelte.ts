@@ -6,7 +6,7 @@ import type { Dataset, Inventory, MapEntry } from './api'
 export type Selection =
   | { kind: 'dataset'; key: string }
   | { kind: 'map'; id: string }
-  | { kind: 'prompt'; id: string }
+  | { kind: 'prompt'; id: string; only?: string[] }
   | null
 
 export const ui = $state({
@@ -37,7 +37,7 @@ export function shownKeys(): string[] {
   const s = ui.selection
   if (!s) return []
   if (s.kind === 'dataset') return [s.key]
-  if (s.kind === 'prompt') return promptKeys(s.id)
+  if (s.kind === 'prompt') return s.only ?? promptKeys(s.id)
   return mapById(s.id)?.datasets ?? []
 }
 
@@ -55,6 +55,21 @@ export function promptsNewestFirst() {
 export function selectPrompt(id: string) {
   ui.selection = { kind: 'prompt', id }
   ui.focus = promptKeys(id)[0] ?? null
+  ui.feature = null
+}
+
+/** The last step's outputs of a prompt — what the run ended with, not every by-product.
+ *  A split writes points and polygons at once; showing only the last file hid the points
+ *  (2026-11-15: the supermarkets' polygons were on the map, the 32 points were not). */
+export function selectLastOutputs(id: string) {
+  const outs = (ui.inventory?.edges ?? []).filter((e) => e.prompt === id && e.role === 'output')
+  if (!outs.length) return selectPrompt(id)
+  const tool = outs[outs.length - 1].tool
+  let start = outs.length - 1
+  while (start > 0 && outs[start - 1].tool === tool) start--
+  const only = outs.slice(start).map((e) => e.dataset)
+  ui.selection = { kind: 'prompt', id, only }
+  ui.focus = only[0]
   ui.feature = null
 }
 

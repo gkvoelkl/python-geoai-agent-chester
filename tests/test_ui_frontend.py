@@ -21,7 +21,7 @@ import pytest
 
 FRONTEND = Path(__file__).resolve().parent.parent / "packages" / "chester-ui" / "frontend"
 # Mirrors INPUTS in vite.config.ts — change both together.
-INPUTS = ("src", "index.html", "package-lock.json", "vite.config.ts", "svelte.config.js")
+INPUTS = ("src", "public", "index.html", "package-lock.json", "vite.config.ts", "svelte.config.js")
 MAX_LINES = 400
 
 

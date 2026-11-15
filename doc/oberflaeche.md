@@ -7,11 +7,12 @@ bündeln — als Karte, als Tabelle und als Graph. Rechts daneben chattest du mi
 ```bash
 ./start.sh               # Chester + Oberfläche, öffnet http://127.0.0.1:8800
 ./start.sh --code        # mit Chester-Code (auch --team)
+./start.sh --agent --code  # beide, um im Chat zwischen ihnen zu wechseln
 ./start.sh --dashboard   # das bisherige SelmaKit-Dashboard (:8501) statt der Oberfläche
 uv run ui.py --open      # nur die Oberfläche — zum Ansehen braucht sie kein Backend
 ```
 
-Läuft das Backend schon, nutzt `start.sh` es mit. Die Oberfläche hört nur auf
+Läuft ein Backend oder die Oberfläche schon, nutzt `start.sh` sie mit, statt abzubrechen. Die Oberfläche hört nur auf
 `127.0.0.1`; sie ist für den eigenen Rechner gedacht.
 
 ![Die Oberfläche: Daten links, der Chat in der Mitte, rechts Karte, Tabelle und Zusammenhang als Reiter](img/oberflaeche.png)
@@ -41,9 +42,12 @@ von vor der Aufzeichnung), mit Filter. Der Reiter **Prompts** zeigt die bisherig
 ein Klick zeigt alle Daten eines Prompts.
 
 **In der Mitte** der Chat. Oben wählst du Chester, Chester-Team oder Chester-Code; ein
-grüner Punkt zeigt, welches Backend läuft. Während eines Laufs stehen dort der **Plan** des
-Agenten, die Werkzeuge mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die
-Liste neu und wählt die neue Karte oder das neueste Ergebnis aus.
+grüner Punkt zeigt, welches Backend läuft. Nach einem Prompt kannst du wechseln — die
+Daten teilen sich alle, das Gesprächsgedächtnis nicht: Chester-Code weiß nicht, was du
+Chester gefragt hast. Während eines Laufs ist die Auswahl gesperrt; Chester zeigt, dass er
+arbeitet, mit Uhr und dem aktuellen Schritt, dazu der **Plan** des Agenten, die Werkzeuge
+mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die Liste neu und zeigt die
+neue Karte oder, ohne Karte, die Ergebnisse des letzten Schritts.
 
 **Rechts** das, was ausgewählt ist — oben Name, Herkunft und der Prompt, aus dem es stammt,
 darunter drei Reiter:

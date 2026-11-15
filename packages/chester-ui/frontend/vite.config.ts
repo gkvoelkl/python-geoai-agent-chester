@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 // The inputs of the build. `tests/test_ui_frontend.py` hashes the same list the same way:
 // a checked-in `dist/` whose hash differs was built from other sources.
-const INPUTS = ['src', 'index.html', 'package-lock.json', 'vite.config.ts', 'svelte.config.js']
+const INPUTS = ['src', 'public', 'index.html', 'package-lock.json', 'vite.config.ts', 'svelte.config.js']
 
 function files(path: string): string[] {
   if (!statSync(path).isDirectory()) return [path]
