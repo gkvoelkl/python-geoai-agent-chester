@@ -7,7 +7,9 @@ runs against a temporary cache, not the real one.
 Why it exists (2026-11-14, all found by eye, none by a test): the map stayed grey (MapLibre's
 worker failed to load), a 40-column table made the map 3000 px wide behind a 750 px window,
 the table ran under the chat, a long list pushed the whole page up so the chat input moved,
-and an overlay hid the end of the graph's chain. Each assertion below is one of these.
+and an overlay hid the end of the graph's chain. Each assertion below is one of these. The
+layout changed on 2026-11-15 (chat in the middle, the views as tabs on the right); the
+assertions moved with it.
 """
 
 from __future__ import annotations
@@ -101,13 +103,18 @@ def test_map_table_and_graph_keep_their_place(ui_url, browser):
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.goto(ui_url)
     page.get_by_role("button", name="zones").first.click()
-    page.wait_for_selector(".row", timeout=10000)
 
-    main, chat = _box(page, "main"), _box(page, "aside:last-of-type")
+    # Layout since 2026-11-15: list | chat | views (Karte, Tabelle, Zusammenhang as tabs).
+    main, chat = _box(page, "main"), _box(page, "aside.chat")
+    assert chat["right"] <= main["left"] + 1  # the chat sits between list and views
+    page.wait_for_selector(".maplibregl-map")
     map_box = _box(page, ".maplibregl-map")
     assert 200 < map_box["width"] <= main["width"] + 1, map_box   # not 3000 px behind 750
+
+    page.get_by_role("button", name="Tabelle").click()
+    page.wait_for_selector(".row", timeout=10000)
     table = _box(page, "section")
-    assert table["right"] <= main["right"] + 1 <= chat["left"] + 2  # not under the chat
+    assert main["left"] - 1 <= table["left"] and table["right"] <= main["right"] + 1
     assert page.eval_on_selector("textarea", "e => e.getBoundingClientRect().bottom") <= 800
     assert page.evaluate("document.scrollingElement.scrollTop") == 0  # the page did not shift
     assert page.locator(".row").count() == 3  # the zones fixture's features

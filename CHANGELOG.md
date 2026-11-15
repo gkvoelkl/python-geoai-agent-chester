@@ -16,7 +16,8 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
   Daten im Cache auf einer Karte und als Tabelle, getrennt nach **Input** (aus Connectoren)
   und **Output** (von Prompts berechnet), die Karten, die mehrere Daten bündeln, die
   bisherigen Prompts mit ihren Antworten, den **Zusammenhang** als Graph und daneben das
-  Programm von Chester-Code; rechts ein Chat mit Agent, Team oder Code, mit dem laufenden
+  Programm von Chester-Code (rechts, als Reiter Karte | Tabelle | Zusammenhang); in der
+  Mitte ein Chat mit Agent, Team oder Code, mit dem laufenden
   Plan, einem Knopf zum **Abbrechen** und einem Dialog für die **Einstellungen**. Raster
   erscheinen als Kacheln mit Schummerung und dem Wert unter dem Mauszeiger; Karten werden
   so eingefärbt, wie Chester sie gezeichnet hat. Beschreibung:

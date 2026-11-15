@@ -21,6 +21,8 @@
   }
 
   onMount(load)
+  const VIEWS = [{ id: 'map', label: 'Karte' }, { id: 'table', label: 'Tabelle' },
+                 { id: 'graph', label: 'Zusammenhang' }] as const
   let settingsOpen = $state(false)
 
   const counts = $derived({
@@ -30,8 +32,9 @@
   })
 </script>
 
+<!-- List left, the conversation in the middle, what it produced on the right (2026-11-15). -->
 <div class="grid h-full overflow-hidden"
-     style="grid-template-rows: auto minmax(0, 1fr); grid-template-columns: 19rem minmax(0, 1fr) 24rem">
+     style="grid-template-rows: auto minmax(0, 1fr); grid-template-columns: 19rem minmax(24rem, 1fr) minmax(0, 1.35fr)">
   <header class="col-span-3 flex items-center gap-4 border-b border-line bg-panel px-4 py-2">
     <span class="text-base font-semibold tracking-tight">Chester</span>
     <span class="text-xs text-faint">
@@ -51,27 +54,28 @@
 
   <Sidebar />
 
+  <Chat onTurnDone={load} />
+
   <!-- Both bounds are needed: min-w-0 keeps <main> in its column, and the explicit
        minmax(0, 1fr) keeps its own single column from growing to the widest content. Without
        the second, a 40-column table made the map 3000 px wide behind a 750 px window, and
        fitBounds centred the data off screen (2026-11-14). -->
-  <main class="grid min-h-0 min-w-0 overflow-hidden"
-        style="grid-template-rows: auto 3fr 2fr; grid-template-columns: minmax(0, 1fr)">
+  <main class="grid min-h-0 min-w-0 overflow-hidden border-l border-line"
+        style="grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr)">
     <div><Details /></div>
+    <nav class="flex gap-1 border-b border-line bg-panel px-3 py-1.5 text-xs" aria-label="Ansicht">
+      {#each VIEWS as v (v.id)}
+        <button class="view" class:on={ui.view === v.id} onclick={() => (ui.view = v.id)}>{v.label}</button>
+      {/each}
+    </nav>
     <div class="relative min-h-0">
-      <!-- The map stays mounted under the graph: switching back keeps its view and layers. -->
+      <!-- The map stays mounted under the other views: switching back keeps its view and layers. -->
       <div class="h-full" class:invisible={ui.view !== 'map'}><MapView /></div>
-      <!-- z-[5]: above the map's own controls and attribution (z-index 2), below the toggle -->
+      <!-- z-[5]: above the map's own controls and attribution (z-index 2) -->
+      {#if ui.view === 'table'}<div class="absolute inset-0 z-[5] bg-panel"><TableView /></div>{/if}
       {#if ui.view === 'graph'}<div class="absolute inset-0 z-[5] bg-canvas"><GraphView /></div>{/if}
-      <div class="absolute left-3 top-3 z-10 flex rounded-md bg-panel/95 p-0.5 text-xs shadow">
-        <button class="view" class:on={ui.view === 'map'} onclick={() => (ui.view = 'map')}>Karte</button>
-        <button class="view" class:on={ui.view === 'graph'} onclick={() => (ui.view = 'graph')}>Zusammenhang</button>
-      </div>
     </div>
-    <div class="min-h-0"><TableView /></div>
   </main>
-
-  <Chat onTurnDone={load} />
 </div>
 {#if settingsOpen}<Settings onClose={() => (settingsOpen = false)} />{/if}
 

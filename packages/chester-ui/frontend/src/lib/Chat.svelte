@@ -128,7 +128,7 @@
   }
 </script>
 
-<aside class="flex h-full min-h-0 flex-col border-l border-line bg-panel">
+<aside class="chat flex h-full min-h-0 flex-col bg-panel">
   <div class="flex gap-1 border-b border-line p-2">
     {#each agents as a (a.kind)}
       <button class="agent" class:on={agent === a.kind} onclick={() => (agent = a.kind)}

@@ -19,7 +19,7 @@ export const ui = $state({
   feature: null as number | null,
   filter: '' as string,
   tab: 'data' as 'data' | 'prompts',
-  view: 'map' as 'map' | 'graph',
+  view: 'map' as 'map' | 'table' | 'graph',
   /** Hillshade over single-band rasters (DEMs) — on by default, relief reads at once. */
   shade: true,
 })

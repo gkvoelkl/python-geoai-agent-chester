@@ -235,10 +235,10 @@ herunter — wer sehr lange Ausgaben braucht, herauf.
 ```
 
 Das startet Chester und öffnet seine Oberfläche unter `http://127.0.0.1:8800` im Browser.
-Sie zeigt alle Daten im Cache auf einer Karte und als Tabelle, getrennt nach Input (aus
-Connectoren) und Output (von Prompts berechnet), die Karten, die mehrere Daten bündeln, die
-bisherigen Prompts mit ihren Antworten und den Zusammenhang als Graph; rechts chattest du
-mit Chester. Im Hintergrund laufen zwei Teile: das Agent-Backend (Port `:8000`) und die
+In der Mitte chattest du mit Chester; links stehen alle Daten im Cache, getrennt nach Input
+(aus Connectoren) und Output (von Prompts berechnet), die Karten, die mehrere Daten
+bündeln, und die bisherigen Prompts; rechts siehst du das Gewählte als Karte, als Tabelle
+oder im Zusammenhang als Graph. Im Hintergrund laufen zwei Teile: das Agent-Backend (Port `:8000`) und die
 Oberfläche. `Strg-C` beendet beides; läuft das Backend schon, wird es mitbenutzt. Was die
 Oberfläche alles zeigt: [`doc/oberflaeche.md`](./doc/oberflaeche.md).
 

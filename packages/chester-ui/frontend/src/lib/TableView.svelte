@@ -38,7 +38,7 @@
   }
 </script>
 
-<section class="flex h-full flex-col border-t border-line bg-panel">
+<section class="flex h-full flex-col bg-panel">
   <header class="flex items-center gap-2 border-b border-line px-3 py-1.5 text-xs text-muted">
     {#if shownKeys().length > 1}
       {#each shownKeys() as key (key)}

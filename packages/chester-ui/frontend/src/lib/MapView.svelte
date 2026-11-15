@@ -194,7 +194,7 @@
 <div class="relative h-full w-full">
   <div bind:this={container} class="h-full w-full"></div>
   {#if note || singleBand}
-    <div class="absolute left-3 top-12 flex items-center gap-3 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">
+    <div class="absolute left-3 top-3 flex items-center gap-3 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">
       {#if note}<span>{note}</span>{/if}
       {#if singleBand}
         <label class="flex items-center gap-1.5 text-ink">

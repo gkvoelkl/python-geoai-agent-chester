@@ -14,7 +14,7 @@ uv run ui.py --open      # nur die Oberfläche — zum Ansehen braucht sie kein 
 Läuft das Backend schon, nutzt `start.sh` es mit. Die Oberfläche hört nur auf
 `127.0.0.1`; sie ist für den eigenen Rechner gedacht.
 
-![Die Oberfläche: Daten links, Karte und Tabelle in der Mitte, Chat rechts](img/oberflaeche.png)
+![Die Oberfläche: Daten links, der Chat in der Mitte, rechts Karte, Tabelle und Zusammenhang als Reiter](img/oberflaeche.png)
 
 ## Das Modell dahinter
 
@@ -40,9 +40,13 @@ deshalb nicht im Verlauf auf.
 von vor der Aufzeichnung), mit Filter. Der Reiter **Prompts** zeigt die bisherigen Fragen;
 ein Klick zeigt alle Daten eines Prompts.
 
-**In der Mitte** Karte und Tabelle, verknüpft: Ein Klick auf eine Zeile hebt das Objekt auf
-der Karte hervor und umgekehrt. Über der Karte schaltest du zwischen **Karte** und
-**Zusammenhang** um:
+**In der Mitte** der Chat. Oben wählst du Chester, Chester-Team oder Chester-Code; ein
+grüner Punkt zeigt, welches Backend läuft. Während eines Laufs stehen dort der **Plan** des
+Agenten, die Werkzeuge mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die
+Liste neu und wählt die neue Karte oder das neueste Ergebnis aus.
+
+**Rechts** das, was ausgewählt ist — oben Name, Herkunft und der Prompt, aus dem es stammt,
+darunter drei Reiter:
 
 - *Karte* — Vektoren in ihrer Farbe oder als Choroplethe mit Legende, wenn Chester sie so
   gezeichnet hat (dieselben Klassen, dieselbe Farbskala). Raster erscheinen als Kacheln;
@@ -50,15 +54,13 @@ der Karte hervor und umgekehrt. Über der Karte schaltest du zwischen **Karte** 
   Mauszeiger steht der Wert — gelesen aus der Originaldatei, nicht aus der für die Anzeige
   umgerechneten Kopie. Die Kopie entsteht beim ersten Ansehen einmalig (beim DGM1 von
   Regensburg rund 20 s) und liegt mit im Cache.
+- *Tabelle* — die Attribute; bei einer Karte mit mehreren Layern ein Reiter je Layer. Eine
+  Zeile und ihr Objekt auf der Karte sind verknüpft: Was du in der Tabelle anklickst, ist
+  beim Wechsel auf die Karte hervorgehoben, und umgekehrt.
 - *Zusammenhang* — ein Graph von links nach rechts: Input → Prompt → Output → Karte, an den
   Kanten das Werkzeug, das den Schritt gemacht hat. Ein Klick wählt aus; die Kette bleibt
   hell, der Rest wird blass. Stammt der Prompt von Chester-Code, steht sein **Programm**
   daneben.
-
-**Rechts** der Chat. Oben wählst du Chester, Chester-Team oder Chester-Code; ein grüner
-Punkt zeigt, welches Backend läuft. Während eines Laufs stehen dort der **Plan** des
-Agenten, die Werkzeuge mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die
-Liste neu und wählt die neue Karte oder das neueste Ergebnis aus.
 
 Oben rechts öffnet **Einstellungen** die Konfiguration (`.chester/chester.json`) als Text.
 Gespeichert wird nur gültiges JSON mit einem Modell; die vorige Fassung bleibt als
