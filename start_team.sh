@@ -45,7 +45,7 @@ if ! curl -sf -o /dev/null --max-time 2 "${OLLAMA_ROOT}/api/tags"; then
   echo "   Starte Ollama (z. B. 'ollama serve') — die Dienste laufen trotzdem an."
 fi
 for port in "${SRV_PORT}" "${DASHBOARD_PORT}"; do
-  if lsof -ti ":${port}" >/dev/null 2>&1; then
+  if lsof -ti "tcp:${port}" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "❌ Port ${port} ist belegt — läuft Chester-Team schon?" >&2
     echo "   Andere Ports setzen: team.webchat_port / team.dashboard_port in .chester/chester.json" >&2
     exit 1

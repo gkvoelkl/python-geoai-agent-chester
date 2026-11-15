@@ -56,6 +56,7 @@ export interface Prompt {
   agent: string
   model: string
   answer?: string
+  programs?: string[]
 }
 
 export interface Edge {
@@ -110,5 +111,6 @@ export const api = {
     get<{ values: number[] }>('/api/value', { key, lon: String(lon), lat: String(lat) }),
   classes: (key: string, s: MapStyle) =>
     get<Classes | null>('/api/classes', { key, column: s.column, scheme: s.scheme, k: String(s.k) }),
-  tileUrl: (key: string) => `${location.origin}/api/tiles/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
+  tileUrl: (key: string, shade = false) =>
+    `${location.origin}/api/tiles/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}${shade ? '&shade=1' : ''}`,
 }

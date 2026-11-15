@@ -35,7 +35,7 @@ else
   echo "   ⚠ No CHESTER_EVAL_CELL set — runs are archived as *unknown* cell."
 fi
 
-if lsof -ti ":${BENCH_PORT}" >/dev/null 2>&1; then
+if lsof -ti "tcp:${BENCH_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "❌ Port ${BENCH_PORT} is busy — a team bench is probably still running." >&2
   echo "   Or use another port: CHESTER_TEST_PORT=8603 ./test_team.sh" >&2
   exit 1

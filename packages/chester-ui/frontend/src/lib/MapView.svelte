@@ -17,6 +17,7 @@
   let container: HTMLDivElement
   let map: MapLibre | undefined
   let ready = $state(false)
+  let singleBand = $state(false)
   // The value under the cursor, for the raster on show — read from the original file.
   let probe = $state<{ name: string; text: string } | null>(null)
   let probeAt = 0
@@ -102,7 +103,8 @@
     let info: RasterInfo
     try { info = await api.raster(key) } catch (err) { note = String(err); return }
     if (!map || map.getSource(id)) return
-    map.addSource(id, { type: 'raster', tiles: [api.tileUrl(key)], tileSize: 256,
+    singleBand = info.kind === 'single'
+    map.addSource(id, { type: 'raster', tiles: [api.tileUrl(key, ui.shade && singleBand)], tileSize: 256,
                         minzoom: Math.max(0, info.minzoom - 4), maxzoom: info.maxzoom,
                         ...(bbox ? { bounds: bbox } : {}) })
     const below = drawn.find((d) => map!.getLayer(d + '-fill'))
@@ -132,6 +134,7 @@
   async function draw(keys: string[]) {
     clear()
     note = ''
+    singleBand = false
     legend = null
     const style = ui.selection?.kind === 'map' ? mapById(ui.selection.id)?.style : null
     const bounds = new LngLatBounds()
@@ -167,6 +170,7 @@
   let currentKeys: string[] = []
   $effect(() => {
     const keys = shownKeys()
+    void ui.shade // a toggle redraws the raster with or without its hillshade
     if (!ready) return
     currentKeys = keys
     draw(keys)
@@ -189,8 +193,15 @@
 
 <div class="relative h-full w-full">
   <div bind:this={container} class="h-full w-full"></div>
-  {#if note}
-    <div class="absolute left-3 top-12 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">{note}</div>
+  {#if note || singleBand}
+    <div class="absolute left-3 top-12 flex items-center gap-3 rounded-md bg-panel/90 px-3 py-1.5 text-xs text-muted shadow">
+      {#if note}<span>{note}</span>{/if}
+      {#if singleBand}
+        <label class="flex items-center gap-1.5 text-ink">
+          <input type="checkbox" bind:checked={ui.shade} class="accent-[var(--color-accent)]" />Schummerung
+        </label>
+      {/if}
+    </div>
   {/if}
   {#if probe}
     <div class="absolute bottom-11 left-3 rounded-md bg-panel/90 px-2.5 py-1 text-xs tabular-nums shadow">

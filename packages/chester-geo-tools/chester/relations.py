@@ -43,6 +43,9 @@ STYLE_DEFAULTS = {"scheme": "NaturalBreaks", "k": 5, "cmap": "YlOrRd"}
 #: The answer is kept with its prompt, so a viewer can show the conversation after a reload
 #: without reading SelmaKit's sessions; long answers are cut, the data are what count.
 MAX_ANSWER_CHARS = 8000
+#: Chester-Code's ``run_code`` programs that ran, kept with their prompt so the UI can show
+#: the computation beside its data (Phase UI.4/RS); the total is capped, the last one wins.
+MAX_PROGRAM_CHARS = 30000
 #: How deep :func:`produced_paths` looks into a result (``parts[i].output`` is depth 3).
 _MAX_DEPTH = 4
 
@@ -142,6 +145,18 @@ def _style(args: dict[str, Any]) -> dict | None:
     return {"column": column, **{k: args.get(k) or v for k, v in STYLE_DEFAULTS.items()}}
 
 
+def _capped(programs: list[str]) -> list[str]:
+    """The newest programs that fit :data:`MAX_PROGRAM_CHARS` together, in run order."""
+    kept: list[str] = []
+    total = 0
+    for code in reversed(programs):
+        total += len(code)
+        if total > MAX_PROGRAM_CHARS and kept:
+            break
+        kept.append(code[:MAX_PROGRAM_CHARS])
+    return kept[::-1]
+
+
 def _source(path: str) -> str:
     """The provenance sidecar's ``source`` (``connector/…``, ``chester``), or ``""``."""
     try:
@@ -150,9 +165,12 @@ def _source(path: str) -> str:
         return ""
 
 
-def records_for_run(calls: Iterable[Call], *, prompt_id: str, text: str, agent: str,
+def records_for_run(  # noqa: PLR0913  # each keyword is one field of the prompt record;
+        # a bundling object would only move them, not reduce them
+        calls: Iterable[Call], *, prompt_id: str, text: str, agent: str,
                     model: str, workspace: str | os.PathLike[str],
-                    when: str | None = None, answer: str = "") -> list[dict]:
+                    when: str | None = None, answer: str = "",
+                    programs: list[str] | None = None) -> list[dict]:
     """The records one run adds: its prompt, one edge per dataset, one record per map.
 
     A file the run wrote is **input** when a connector wrote it (sidecar ``source:
@@ -186,7 +204,8 @@ def records_for_run(calls: Iterable[Call], *, prompt_id: str, text: str, agent: 
     when = when or datetime.now(UTC).isoformat(timespec="seconds")
     return [
         {"kind": "prompt", "id": prompt_id, "ts": when, "text": text, "agent": agent,
-         "model": model, "answer": answer[:MAX_ANSWER_CHARS]},
+         "model": model, "answer": answer[:MAX_ANSWER_CHARS],
+         "programs": _capped(programs or [])},
         *({"kind": "edge", "prompt": prompt_id, "path": p, "role": r, "tool": t}
           for p, (r, t) in roles.items()),
         *maps,

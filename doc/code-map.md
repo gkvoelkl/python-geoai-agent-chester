@@ -189,7 +189,8 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Strukturtest.
 - `dashboard.py` — 4 lines: `selmakit.dashboard.run(...)` with Chester branding +
   `config_file=.chester/chester.json`. Thin frontend that POSTs to the gateway's
-  `/webchat/stream`. Run via `start.sh` (`:8501`). SelmaKit's dashboard embeds
+  `/webchat/stream`. Run via `start.sh --dashboard` (`:8501`); since 2026-11-14 plain
+  `start.sh` starts Chester's own UI (`ui.py`) instead. SelmaKit's dashboard embeds
   any local `.html` a reply references (e.g. a `render_map` Folium map in the
   workspace) inline in the chat — no Chester code, it just resolves the path on
   the shared host. Because that embedding is unconditional, a huge inline map can
@@ -230,9 +231,11 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   `coder.effective_config` schreibt `.chester/<name>.code.json` mit Telegram aus),
   Gateway + Dashboard, Test-Bench. `dashboard.py` und `test_app.py` zeigen „Chester-Code"
   bei `CHESTER_AGENT=code`; `./test.sh --code` übergibt an `test_code.sh`.
-- `start_ui.sh` — startet ein Gateway (`--code`/`--team`, sonst der Agent) und die eigene
-  Oberfläche zusammen; ein Gateway, das schon auf seinem Port läuft, wird mitbenutzt, und
-  Strg-C beendet nur, was das Skript selbst gestartet hat. `./start.sh` (Dashboard) bleibt.
+- `start.sh` — startet ein Gateway (`--code`/`--team`, sonst der Agent) und **seit
+  2026-11-14 die eigene Oberfläche** (`ui.py`, :8800); `--dashboard` startet stattdessen das
+  SelmaKit-Dashboard. Ein Gateway, das schon läuft, wird mitbenutzt; Strg-C beendet nur, was
+  das Skript gestartet hat. Ports prüfen alle Startskripte mit `lsof -sTCP:LISTEN` — ohne
+  zählte ein offener Browser-Tab als „Port belegt“.
 - `ui.py` — startet die **eigene Oberfläche** (Phase UI, Paket chester-ui) auf
   `http://127.0.0.1:8800` (`--port`, `--open`, `--workspace`). Liest nur den Workspace,
   braucht keinen laufenden Agenten; der Chat neben der Karte (UI.3) spricht später über HTTP
@@ -1580,7 +1583,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Layern an und mit ihrer Gestaltung (`style`: `column`, `scheme`, `k`, `cmap`), damit die
   Oberfläche sie so einfärbt wie Chester statt einfarbig. Der Prompt trägt seine **Antwort**
   (`answer`, höchstens 8000 Zeichen; bei Abbruch der Grund) — so zeigt die Oberfläche den
-  Verlauf nach einem Neuladen, ohne SelmaKits Sitzungen zu lesen, und er geht mit dem Cache. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
+  Verlauf nach einem Neuladen, ohne SelmaKits Sitzungen zu lesen, und er geht mit dem Cache.
+  Bei Chester-Code trägt er dazu die **Programme** (`programs`): jedes `run_code`, das lief
+  (ein abgelehntes erreicht `after_tool_execute` nicht), zusammen höchstens 30000 Zeichen. Gespeichert als JSON-Zeilen in `geocache/relations.jsonl`, also **im Cache,
   und mit ihm weg**. `load()` behält nur, was noch auf der Platte liegt — eine Relation geht
   mit ihren Daten, ein Prompt ohne Daten, eine Karte ohne Layer. Darum braucht `geocache.py`
   keinen Haken für TTL, `rm`, `--prune` oder Löschen von Hand. Liest Pfade **nicht** über
@@ -1959,7 +1964,10 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Cache. Kacheln über `rio-tiler` (~80 ms): ein Band zwischen 2. und 98. Perzentil mit der
   Farbskala `terrain`, ab drei Bändern RGB (`uint16` je Band gestreckt). `value()` liest den
   Wert unter dem Mauszeiger aus dem **Original**, nicht aus der umprojizierten Kopie. Routen
-  `/api/raster`, `/api/tiles/{z}/{x}/{y}.png`, `/api/value`. Tests: `tests/test_ui_rasters.py`.
+  `/api/raster`, `/api/tiles/{z}/{x}/{y}.png` (`shade=1`: **Schummerung** bei einem Band —
+  Licht aus Nordwesten, 45°, Überhöhung 1,5, je Kachel mit einem Pixel Rand gelesen, damit
+  keine Nähte entstehen; die erste Fassung beleuchtete die Südosthänge, ein Test hält die
+  Richtung fest), `/api/value`. Tests: `tests/test_ui_rasters.py`.
 - `chester/ui/chat.py` (chester-ui, Phase UI.3) — der Chat neben Karte und Tabelle, ein
   **Durchgriff** auf ein laufendes Gateway: `POST /api/chat` leitet an SelmaKits
   `/webchat/stream` weiter (SSE: `chunk`, `tool`, `tool_result`, `done`, `error`), Byte für
@@ -1981,7 +1989,10 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   beschriftet) und Prompt → Karte, Daten → Karte; Anordnung von links nach rechts mit
   `dagre`, gezeichnet mit Svelte Flow. Die Kanten kommen **je Prompt** aus `/api/inventory`
   (`edges`) — ein Layer kann Output des einen und Input des nächsten Prompts sein. Ein Klick
-  wählt wie die Liste; Auswahl und Nachbarn bleiben hell, der Graph zoomt auf sie.
+  wählt wie die Liste; Auswahl und Nachbarn bleiben hell, der Graph zoomt auf sie. Stammt
+  der Prompt der Auswahl von Chester-Code, steht sein Programm **neben** dem Graphen
+  (`ProgramPanel.svelte`, Python-Hervorhebung mit highlight.js, Kopieren) — als Overlay
+  verdeckte es das Ende der Kette, die es erklärt.
 - `chester/toolusage.py` (geo-tools) und `chester/runtime/usagelog.py` — das
   **Werkzeugprotokoll** `.chester/logs/tool-usage.jsonl`: eine Zeile je Aufruf mit Zeit
   (UTC), Werkzeug, Ausgang (`ok` · `fail` = `ok: false` · `error` · `invalid`), Dauer,

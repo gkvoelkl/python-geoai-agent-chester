@@ -50,6 +50,7 @@ class RelationLogCapability(AbstractCapability[Any]):
 
     workspace: str
     _calls: dict[str, list[relations.Call]] = field(default_factory=dict, repr=False)
+    _programs: dict[str, list[str]] = field(default_factory=dict, repr=False)
 
     def get_instructions(self):
         """Nothing — the model never sees this; it only watches the run."""
@@ -57,17 +58,21 @@ class RelationLogCapability(AbstractCapability[Any]):
 
     async def after_tool_execute(self, ctx, *, call, tool_def, args, result):
         content = result if call.tool_name != "run_code" else None  # nested calls came first
+        if call.tool_name == "run_code" and isinstance(args, dict) and args.get("code"):
+            # Only programs that ran get here; a refused one ends in on_tool_execute_error.
+            self._programs.setdefault(str(ctx.run_id or ""), []).append(str(args["code"]))
         self._calls.setdefault(str(ctx.run_id or ""), []).append(
             relations.Call(call.tool_name, dict(args) if isinstance(args, dict) else {}, content))
         return result
 
     def _record(self, ctx: Any, answer: str) -> None:
         calls = self._calls.pop(str(ctx.run_id or ""), [])
+        programs = self._programs.pop(str(ctx.run_id or ""), [])
         try:
             records = relations.records_for_run(
                 calls, prompt_id=str(ctx.run_id or ""), text=_prompt_text(ctx.prompt),
                 agent=agent_kind(calls), model=getattr(ctx.model, "model_name", "") or "",
-                workspace=self.workspace, answer=answer)
+                workspace=self.workspace, answer=answer, programs=programs)
             relations.append(self.workspace, records)
         except Exception:  # noqa: BLE001 - bookkeeping must never cost the user the run
             log.exception("relation log failed")

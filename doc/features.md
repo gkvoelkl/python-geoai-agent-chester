@@ -161,7 +161,7 @@ Eine end-to-end ausprobieren:
 ```bash
 uv run python samples/make_building_sample.py
 cp samples/building_heights/* .chester/workspace/
-./start.sh   # dann im Dashboard fragen:
+./start.sh   # dann im Chat der Oberfläche fragen:
 # "Finde alle Gebäude höher als 15 m im Workspace und liste die betroffenen Straßen."
 ```
 

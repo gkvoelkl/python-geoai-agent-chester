@@ -371,7 +371,7 @@ probe.py                Mikro-Geo-Proben fahren (Test-Level 2, ohne Judge/Netz)
 dialog.py               mehrstufige Dialoge fahren (Test-Level 4, eine Sitzung)
 test_app.py             Test-Bench als Weboberfläche (Bank, Historie, Proben, Dialoge)
 install.sh              geführte Erstinstallation (uv, Pakete, Config, QGIS, LLM)
-start.sh                Gateway + Dashboard zusammen starten (lokal)
+start.sh                Gateway + eigene Oberfläche starten (--dashboard: SelmaKit-Dashboard)
 chester/
   qgis_env.py           qgis_process finden + Headless-Env (PROJ/GDAL)
   qgis_process.py       QgisProcess: list/help/run-Wrapper + Algorithmus-Cache

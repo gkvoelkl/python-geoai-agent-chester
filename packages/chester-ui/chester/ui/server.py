@@ -108,8 +108,8 @@ def _data_routes(app: FastAPI, workspace: str) -> None:
         return _guarded(rasters.value, key, lon, lat)
 
     @app.get("/api/tiles/{z}/{x}/{y}.png")
-    def tile(z: int, x: int, y: int, key: str = Query(...)) -> Response:
-        png = _guarded(rasters.tile, key, z, x, y)
+    def tile(z: int, x: int, y: int, key: str = Query(...), shade: bool = False) -> Response:
+        png = _guarded(rasters.tile, key, z, x, y, shade)
         if png is None:
             return Response(status_code=204)
         return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=3600"})

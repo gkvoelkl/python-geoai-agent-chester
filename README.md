@@ -234,28 +234,19 @@ herunter — wer sehr lange Ausgaben braucht, herauf.
 ./start.sh
 ```
 
-Das startet Chester und öffnet die Weboberfläche — das **Dashboard** — im Browser;
-dort chattest du mit dem Agenten. Im Hintergrund laufen dabei zwei Teile zusammen: das
-eigentliche Agent-Backend (Port `:8000`) und die Weboberfläche (Port `:8501`). `Strg-C`
-beendet beides, `--no-open` startet, ohne den Browser zu öffnen.
-
-Erzeugt Chester eine Karte, zeigt das Dashboard sie direkt im Chat an — du musst keine
-Datei von Hand öffnen.
-
-Backend und Oberfläche lassen sich auch einzeln starten:
+Das startet Chester und öffnet seine Oberfläche unter `http://127.0.0.1:8800` im Browser.
+Sie zeigt alle Daten im Cache auf einer Karte und als Tabelle, getrennt nach Input (aus
+Connectoren) und Output (von Prompts berechnet), die Karten, die mehrere Daten bündeln, die
+bisherigen Prompts mit ihren Antworten und den Zusammenhang als Graph; rechts chattest du
+mit Chester. Im Hintergrund laufen zwei Teile: das Agent-Backend (Port `:8000`) und die
+Oberfläche. `Strg-C` beendet beides; läuft das Backend schon, wird es mitbenutzt.
 
 ```bash
-uv run gateway.py                      # nur das Backend
-uv run streamlit run dashboard.py      # nur die Oberfläche (das Backend muss laufen)
+./start.sh --code        # mit Chester-Code (auch --team)
+./start.sh --dashboard   # das bisherige SelmaKit-Dashboard (:8501) statt der Oberfläche
+./start.sh --no-open     # ohne den Browser zu öffnen
+uv run ui.py --open      # nur die Oberfläche — zum Ansehen des Caches braucht sie kein Backend
 ```
-
-**Neue Oberfläche (im Aufbau):** `./start_ui.sh` startet das Backend und die eigene
-Oberfläche unter `http://127.0.0.1:8800` (`--code` oder `--team` für die anderen Agenten;
-läuft das Backend schon, wird es mitbenutzt). Sie zeigt alle Daten im Cache auf einer Karte
-und als Tabelle, getrennt nach Input (aus Connectoren) und Output (von Prompts berechnet),
-dazu die Karten, die mehrere Daten bündeln, die bisherigen Prompts mit ihren Antworten und
-den Zusammenhang als Graph; rechts ein Chat mit Chester. Nur zum Ansehen des Caches genügt
-`uv run ui.py --open` — ohne laufenden Agenten.
 
 ## Ansicht in QGIS Desktop
 

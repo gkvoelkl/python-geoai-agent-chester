@@ -95,3 +95,26 @@ def test_the_value_under_the_cursor_is_the_original_cell(tmp_path):
     assert at(726000 + 2 * 100 + 1, 5432000 - 2 * 100 - 1)["values"] == [round(expected, 3)]
     assert at(726001, 5431999)["values"] == []  # the nodata corner
     assert at(700000, 5400000)["values"] == []  # outside the raster
+
+
+def test_the_light_comes_from_the_north_west():
+    """The first version lit the south-east faces — relief looked inverted, and nobody would
+    have said why. Rows grow southward, as in an image."""
+    r, c = np.mgrid[0:50, 0:50].astype(float)
+
+    def light(z):
+        return rasters.hillshade(z * 5, 10.0)[25, 25]
+
+    assert light(r + c) > 0.95 > 0.05 > light(-(r + c))  # faces NW lit, faces SE in shadow
+    assert light(r) > light(-r) and light(c) > light(-c)  # N over S, W over E
+    assert abs(light(0 * r) - np.sin(np.radians(rasters.ALTITUDE))) < 1e-9  # flat = sin(alt)
+
+
+def test_a_shaded_tile_is_a_png_and_differs_from_the_flat_one(tmp_path):
+    ws, key = _dem(tmp_path)
+    z = rasters.prepare(ws, key)["maxzoom"]
+    lon, lat = data.inventory(ws)["datasets"][0]["extent_wgs84"][:2]
+    t = morecantile.tms.get("WebMercatorQuad").tile(lon + 1e-4, lat + 1e-4, z)
+    shaded = rasters.tile(ws, key, z, t.x, t.y, shade=True)
+    flat = rasters.tile(ws, key, z, t.x, t.y)
+    assert shaded and shaded.startswith(PNG) and shaded != flat

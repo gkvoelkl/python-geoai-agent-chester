@@ -1,54 +1,68 @@
 #!/usr/bin/env bash
 #
-# start.sh — start Chester's gateway and dashboard.
+# start.sh — start Chester: a gateway and Chester's own UI.
 #
-#   gateway    gateway.py          — agent backend + WebChatChannel (SSE), :8000
-#   dashboard  dashboard.py        — SelmaKit Streamlit web UI, :8501
+#   gateway  gateway.py (or gateway_team.py / gateway_code.py) — agent + WebChatChannel (SSE)
+#   ui       ui.py — data, prompts, maps, tables, relations and a chat (127.0.0.1:8800)
 #
-# The dashboard talks to the gateway over /webchat/stream. Both are started
-# here; Ctrl-C stops them. No tracing collector is started: since selmakit
-# 0.1.26 tracing is opt-in through the `tracing` block in .chester/chester.json
-# and needs whatever OTLP/HTTP collector you point it at.
+# Since 2026-11-14 the UI is Chester's own (Phase UI, packages/chester-ui); the SelmaKit
+# dashboard is still there with --dashboard. A gateway already running on its port is used
+# as it is, not started twice, and Ctrl-C stops only what this script started.
 #
 # Usage:
-#   ./start.sh               # start gateway + dashboard
-#   ./start.sh --no-open     # do not auto-open the dashboard in the browser
+#   ./start.sh               # agent gateway + UI, opens the browser
+#   ./start.sh --code        # Chester-Code instead (also: --team)
+#   ./start.sh --dashboard   # the SelmaKit dashboard instead of the UI (:8501)
+#   ./start.sh --no-open     # do not open the browser
 #
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
+KIND="agent"
+FRONT="ui"
+OPEN="true"
+UI_PORT=8800
 DASHBOARD_PORT="${CHESTER_DASHBOARD_PORT:-8501}"
-OPEN_FLAG="true"
 for arg in "$@"; do
   case "$arg" in
-    --no-open) OPEN_FLAG="false" ;;
+    --code) KIND="code" ;;
+    --team) KIND="team" ;;
+    --dashboard) FRONT="dashboard" ;;
+    --no-open) OPEN="false" ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
+case "$KIND" in
+  agent) GATEWAY="gateway.py" ;;
+  team) GATEWAY="gateway_team.py" ;;
+  code) GATEWAY="gateway_code.py" ;;
+esac
 
-# --- Gateway URL + Ollama base URL from the config --------------------------
-read -r SRV_HOST SRV_PORT OLLAMA_URL < <(
-  uv run python - <<'PY'
-from agent_build import CONFIG_NAME, STATE_DIR
+# --- Ports and model endpoint from the config ----------------------------------
+# The gateway port is the one the UI's chat looks for (chester/ui/chat.py).
+read -r GW_PORT MODEL_URL < <(
+  uv run python - <<PY
+from chester.ui.chat import port
+from chester.runtime.config import CONFIG_NAME, STATE_DIR
 from selmakit.config import load_config
-cfg = load_config(STATE_DIR, config_name=CONFIG_NAME)
-wc = cfg.channels.webchat
-host = "localhost" if wc.host in ("0.0.0.0", "") else wc.host
-print(host, wc.port, cfg.model.effective_base_url)
+print(port("${KIND}"), load_config(STATE_DIR, config_name=CONFIG_NAME).model.effective_base_url)
 PY
 )
-SERVER_URL="http://${SRV_HOST}:${SRV_PORT}"
-DASHBOARD_URL="http://localhost:${DASHBOARD_PORT}"
+SERVER_URL="http://localhost:${GW_PORT}"
 
-# --- Preflight: warn if Ollama is unreachable (the agent needs it) ----------
-OLLAMA_ROOT="${OLLAMA_URL%/v1}"
-if ! curl -sf -o /dev/null --max-time 2 "${OLLAMA_ROOT}/api/tags"; then
-  echo "⚠️  Ollama scheint unter ${OLLAMA_ROOT} nicht erreichbar zu sein."
-  echo "   Starte Ollama (z. B. 'ollama serve') — die Dienste laufen trotzdem an."
+# `/models` answers on any OpenAI-compatible server — llama.cpp and Ollama alike.
+if ! curl -sf -o /dev/null --max-time 2 "${MODEL_URL%/}/models"; then
+  echo "⚠️  Der Modellserver scheint unter ${MODEL_URL} nicht erreichbar zu sein."
+  echo "   Starte ihn (z. B. ~/Desktop/git/sh-llama.cpp/start.sh) — die Dienste laufen trotzdem an."
+fi
+FRONT_PORT=$([ "$FRONT" = "ui" ] && echo "$UI_PORT" || echo "$DASHBOARD_PORT")
+if lsof -ti "tcp:${FRONT_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "❌ Port ${FRONT_PORT} ist belegt — läuft die Oberfläche schon?" >&2
+  exit 1
 fi
 
-# --- Stop both children on exit ---------------------------------------------
+# --- Stop what we started on exit ----------------------------------------------
 PIDS=()
 cleanup() {
   trap - INT TERM EXIT
@@ -61,23 +75,37 @@ cleanup() {
 }
 trap cleanup INT TERM EXIT
 
-# --- Gateway (gateway.py) ---------------------------------------------------
-echo "🛰  Gateway:   ${SERVER_URL}"
-uv run gateway.py &
-PIDS+=("$!")
+# --- Gateway ---------------------------------------------------------------------
+if lsof -ti "tcp:${GW_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "🛰  Gateway (${KIND}) läuft schon auf :${GW_PORT} — wird mitbenutzt."
+else
+  echo "🛰  Gateway (${KIND}): ${SERVER_URL}"
+  uv run "${GATEWAY}" &
+  PIDS+=("$!")
+fi
 
-# Wait for the gateway to accept requests before starting the dashboard.
-for _ in $(seq 1 40); do
-  if curl -sf -o /dev/null --max-time 1 "${SERVER_URL}/docs"; then break; fi
-  sleep 0.5
-done
-
-# --- Dashboard (dashboard.py via Streamlit) ---------------------------------
-echo "🌍 Dashboard: ${DASHBOARD_URL}"
-uv run streamlit run dashboard.py \
-  --server.port "${DASHBOARD_PORT}" \
-  --server.headless "$([ "$OPEN_FLAG" = "true" ] && echo false || echo true)" \
-  --browser.gatherUsageStats false &
-PIDS+=("$!")
+# --- Front end -------------------------------------------------------------------
+if [ "$FRONT" = "ui" ]; then
+  echo "🌍 Oberfläche: http://127.0.0.1:${UI_PORT}"
+  if [ "$OPEN" = "true" ]; then
+    uv run ui.py --port "${UI_PORT}" --open &
+  else
+    uv run ui.py --port "${UI_PORT}" &
+  fi
+  PIDS+=("$!")
+else
+  # The dashboard needs the gateway up before its first request.
+  for _ in $(seq 1 40); do
+    if curl -sf -o /dev/null --max-time 1 "${SERVER_URL}/docs"; then break; fi
+    sleep 0.5
+  done
+  echo "🌍 Dashboard: http://localhost:${DASHBOARD_PORT}"
+  CHESTER_GATEWAY_URL="${SERVER_URL}" CHESTER_AGENT="$([ "$KIND" = "agent" ] && echo "" || echo "$KIND")" \
+    uv run streamlit run dashboard.py \
+    --server.port "${DASHBOARD_PORT}" \
+    --server.headless "$([ "$OPEN" = "true" ] && echo false || echo true)" \
+    --browser.gatherUsageStats false &
+  PIDS+=("$!")
+fi
 
 wait

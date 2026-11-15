@@ -7,6 +7,7 @@
   import { Background, Controls, SvelteFlow, type Edge, type Node } from '@xyflow/svelte'
   import '@xyflow/svelte/dist/style.css'
   import FitSelection from './FitSelection.svelte'
+  import ProgramPanel from './ProgramPanel.svelte'
   import { selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
 
   const W = 190, H = 46
@@ -93,7 +94,8 @@
   }
 </script>
 
-<div class="h-full w-full">
+<div class="flex h-full w-full">
+<div class="relative h-full min-w-0 flex-1">
   {#if graph.nodes.length}
     <SvelteFlow bind:nodes bind:edges fitView colorMode={DARK ? 'dark' : 'light'} minZoom={0.2}
                 nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}
@@ -106,4 +108,6 @@
     <p class="p-4 text-sm text-faint">Noch keine Zusammenhänge — sie entstehen mit dem ersten Prompt,
       der Daten holt oder rechnet.</p>
   {/if}
+</div>
+<ProgramPanel />
 </div>

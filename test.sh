@@ -50,7 +50,7 @@ fi
 
 # A busy port is almost always a bench that is still running — say so, rather than
 # letting streamlit fail with a bare address-in-use traceback.
-if lsof -ti ":${BENCH_PORT}" >/dev/null 2>&1; then
+if lsof -ti "tcp:${BENCH_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "❌ Port ${BENCH_PORT} is busy — a bench is probably still running." >&2
   echo "   Stop it with: pkill -f 'streamlit run test_app'" >&2
   echo "   Or use another port: CHESTER_TEST_PORT=8502 ./test.sh" >&2

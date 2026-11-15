@@ -37,7 +37,7 @@ else
 fi
 [ "${CHESTER_JUDGE:-}" = "result" ] && echo "   Judge: result only"
 
-if lsof -ti ":${BENCH_PORT}" >/dev/null 2>&1; then
+if lsof -ti "tcp:${BENCH_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "❌ Port ${BENCH_PORT} is busy — a code bench is probably still running." >&2
   echo "   Or use another port: CHESTER_TEST_PORT=8703 ./test_code.sh" >&2
   exit 1

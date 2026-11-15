@@ -20,6 +20,8 @@ export const ui = $state({
   filter: '' as string,
   tab: 'data' as 'data' | 'prompts',
   view: 'map' as 'map' | 'graph',
+  /** Hillshade over single-band rasters (DEMs) — on by default, relief reads at once. */
+  shade: true,
 })
 
 export function datasetByKey(key: string | null): Dataset | undefined {

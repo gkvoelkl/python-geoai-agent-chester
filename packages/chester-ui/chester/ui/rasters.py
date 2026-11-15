@@ -111,13 +111,19 @@ def prepare(workspace: str, key: str) -> dict:
     return info
 
 
-def tile(workspace: str, key: str, z: int, x: int, y: int) -> bytes | None:
-    """One 256-px PNG tile, transparent where the raster has no data; None outside it."""
+def tile(workspace: str, key: str, z: int, x: int, y: int, shade: bool = False) -> bytes | None:
+    """One 256-px PNG tile, transparent where the raster has no data; None outside it.
+
+    ``shade`` lays a hillshade over a single-band raster (a DEM reads as relief, not as
+    colour bands).
+    """
     from rio_tiler.colormap import cmap
     from rio_tiler.errors import TileOutsideBounds
     from rio_tiler.io import Reader
 
     info = prepare(workspace, key)
+    if shade and info["kind"] == "single":
+        return _shaded_tile(info, z, x, y)
     with Reader(info["preview"]) as r:
         try:
             img = r.tile(x, y, z, indexes=(1, 2, 3) if info["kind"] == "rgb" else (1,))
@@ -153,3 +159,48 @@ def value(workspace: str, key: str, lon: float, lat: float) -> dict:
     if np.ma.is_masked(cell) and cell.mask.all():
         return {"values": []}
     return {"values": [round(float(v), 3) for v in cell.filled(np.nan)]}
+
+
+#: Light from the north-west, 45° up — the cartographic convention; a little vertical
+#: exaggeration so flat country (the Danube valley) does not vanish.
+AZIMUTH, ALTITUDE, Z_FACTOR = 315.0, 45.0, 1.5
+_WEB_MERCATOR_WORLD = 2 * 20037508.342789244
+
+
+def hillshade(elevation: np.ndarray, ground_m: float) -> np.ndarray:
+    """Illumination 0…1 of a height grid with square cells of ``ground_m`` metres."""
+    dy, dx = np.gradient(elevation * Z_FACTOR, ground_m)
+    slope = np.pi / 2 - np.arctan(np.hypot(dx, dy))
+    aspect = np.arctan2(-dx, dy)
+    # With rows growing southward and this aspect convention, the light angle *is* the azimuth;
+    # the first try added 90° and lit the south-east faces (caught by the test below).
+    az, alt = np.radians(AZIMUTH), np.radians(ALTITUDE)
+    shaded = np.sin(alt) * np.sin(slope) + np.cos(alt) * np.cos(slope) * np.cos(az - aspect)
+    return np.clip(np.nan_to_num(shaded, nan=1.0), 0.0, 1.0)
+
+
+def _shaded_tile(info: dict, z: int, x: int, y: int) -> bytes | None:
+    """Colour by height, darkened by the hillshade. Read with a one-pixel buffer, so the
+    slope at a tile's edge sees its neighbour and the tiles meet without seams."""
+    import morecantile
+    from rio_tiler.colormap import apply_cmap, cmap
+    from rio_tiler.errors import TileOutsideBounds
+    from rio_tiler.io import Reader
+    from rio_tiler.utils import render
+
+    with Reader(info["preview"]) as r:
+        try:
+            img = r.tile(x, y, z, indexes=(1,), buffer=1)
+        except TileOutsideBounds:
+            return None
+    band = img.array[0]
+    elevation = band.filled(np.nan).astype("float64")
+    lat = morecantile.tms.get("WebMercatorQuad").ul(x, y + 0.5, z).y
+    ground = _WEB_MERCATOR_WORLD / (256 * 2**z) * np.cos(np.radians(lat))
+    light = hillshade(elevation, ground)[1:-1, 1:-1]
+    low, high = (info.get("ranges") or [[info["min"], info["max"]]])[0]
+    scaled = np.clip((elevation[1:-1, 1:-1] - low) / max(high - low, 1e-9) * 255, 0, 255)
+    rgb, _alpha = apply_cmap(np.nan_to_num(scaled).astype("uint8")[None], cmap.get(COLORMAP))
+    shaded = (rgb[:3].astype("float64") * (0.45 + 0.55 * light)).astype("uint8")
+    valid = (~np.ma.getmaskarray(band)[1:-1, 1:-1]).astype("uint8") * 255
+    return render(shaded, mask=valid, img_format="PNG")

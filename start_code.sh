@@ -45,7 +45,7 @@ if ! curl -sf -o /dev/null --max-time 2 "${MODEL_URL%/}/models"; then
   echo "   Starte ihn (z. B. ~/Desktop/git/sh-llama.cpp/start.sh) — die Dienste laufen trotzdem an."
 fi
 for port in "${SRV_PORT}" "${DASHBOARD_PORT}"; do
-  if lsof -ti ":${port}" >/dev/null 2>&1; then
+  if lsof -ti "tcp:${port}" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "❌ Port ${port} ist belegt — läuft Chester-Code schon?" >&2
     echo "   Andere Ports setzen: code.webchat_port / code.dashboard_port in .chester/chester.json" >&2
     exit 1

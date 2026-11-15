@@ -135,6 +135,7 @@ def test_the_capability_records_a_code_mode_run(tmp_path):
     (prompt,) = graph.prompts.values()
     assert prompt["text"] == "Haltestellen puffern" and prompt["agent"] == "code"
     assert prompt["answer"] == "done"  # the conversation survives a reload of the UI
+    assert prompt["programs"] == [program]  # the computation, shown beside the graph
 
 
 def test_a_run_that_dies_still_records_what_it_fetched(tmp_path):
