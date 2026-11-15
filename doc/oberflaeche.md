@@ -44,7 +44,8 @@ ein Klick zeigt alle Daten eines Prompts.
 **In der Mitte** der Chat. Oben wählst du Chester, Chester-Team oder Chester-Code; ein
 grüner Punkt zeigt, welches Backend läuft. Nach einem Prompt kannst du wechseln — die
 Daten teilen sich alle, das Gesprächsgedächtnis nicht: Chester-Code weiß nicht, was du
-Chester gefragt hast. Während eines Laufs ist die Auswahl gesperrt; Chester zeigt, dass er
+Chester gefragt hast. Mit ↑ und ↓ holst du frühere Prompts in die Eingabezeile zurück,
+wie in einer Shell. Während eines Laufs ist die Auswahl gesperrt; Chester zeigt, dass er
 arbeitet, mit Uhr und dem aktuellen Schritt, dazu der **Plan** des Agenten, die Werkzeuge
 mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die Liste neu und zeigt die
 neue Karte oder, ohne Karte, die Ergebnisse des letzten Schritts.

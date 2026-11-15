@@ -141,3 +141,18 @@ def test_the_dark_theme_can_be_chosen(ui_url, browser):
     bg = page.evaluate("getComputedStyle(document.body).backgroundColor")
     assert bg == "rgb(11, 15, 20)", bg  # --color-canvas of the dark theme
     page.close()
+
+
+def test_arrow_keys_recall_earlier_prompts(ui_url, browser):
+    """↑ brings back the last prompt, ↓ returns to the unsent draft — as in a shell."""
+    page = browser.new_page()
+    page.goto(ui_url)
+    box = page.locator("textarea")
+    page.wait_for_selector("text=Zonen um Haltestellen")  # the fixture's prompt, from the cache
+    box.click()
+    box.type("mein Entwurf")
+    box.press("ArrowUp")
+    assert box.input_value() == "Zonen um Haltestellen"
+    box.press("ArrowDown")
+    assert box.input_value() == "mein Entwurf"
+    page.close()

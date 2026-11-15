@@ -136,8 +136,43 @@
   }
   $effect(() => { if (!busy) stopping = false })
 
+  // ↑/↓ walk through earlier prompts, as in a shell: the cached history plus this session's
+  // turns, oldest first, without repeats in a row. ↑ only on the first line and ↓ only on the
+  // last, so a multi-line prompt can still be edited; the unsent draft comes back at the end.
+  const recall = $derived.by(() => {
+    const all = [...history.map((p) => p.text), ...turns.map((t) => t.prompt)]
+    return all.filter((p, i) => p && p !== all[i - 1])
+  })
+  let recallAt = $state(-1) // -1: not browsing; else index into `recall`
+  let draft = ''
+
+  function browse(e: KeyboardEvent, step: -1 | 1): boolean {
+    const box = e.currentTarget as HTMLTextAreaElement
+    const before = box.value.slice(0, box.selectionStart)
+    const after = box.value.slice(box.selectionEnd)
+    if (step < 0 ? before.includes('\n') : after.includes('\n')) return false
+    if (!recall.length) return false
+    if (recallAt < 0) {
+      if (step > 0) return false
+      draft = text
+      recallAt = recall.length
+    }
+    const next = recallAt + step
+    if (next < 0) return true // already at the oldest
+    if (next >= recall.length) { recallAt = -1; text = draft; return true }
+    recallAt = next
+    text = recall[next]
+    queueMicrotask(() => box.setSelectionRange(text.length, text.length))
+    return true
+  }
+
   function onKey(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); recallAt = -1; send(); return }
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.altKey && !e.metaKey) {
+      if (browse(e, e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault()
+      return
+    }
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') recallAt = -1
   }
 </script>
 
@@ -219,7 +254,8 @@
   <div class="border-t border-line p-2">
     <textarea class="h-20 w-full resize-none rounded-md border border-line bg-canvas p-2 text-sm
                      outline-none placeholder:text-faint focus:border-accent"
-              placeholder="z. B. Puffer von 500 m um die Schulen in Regensburg" bind:value={text}
+              placeholder="z. B. Puffer von 500 m um die Schulen in Regensburg — ↑ holt frühere Prompts"
+              bind:value={text}
               onkeydown={onKey} disabled={busy}></textarea>
   </div>
 </aside>
