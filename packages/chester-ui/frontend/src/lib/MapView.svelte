@@ -9,6 +9,7 @@
   import { onMount } from 'svelte'
   import { api, type FeatureCollection, type MapStyle, type RasterInfo } from './api'
   import { apply3d, TILT, type Drawn } from './extrude'
+  import { hideCity, showCity } from './city3d'
   import { DARK } from './theme'
   import { colours, legendRows, stepExpression } from './choropleth'
   import { PALETTE, datasetByKey, mapById, shownKeys, ui } from './state.svelte'
@@ -210,21 +211,38 @@
     }
     // Leave room on the right for the legends, or they cover the data they explain.
     const right = legend || keys.length > 1 ? 230 : 50
+    area = bounds.isEmpty() ? null : bounds.toArray().flat()
     if (!bounds.isEmpty()) {
       map!.fitBounds(bounds, { padding: { top: 50, bottom: 50, left: 50, right }, maxZoom: 18,
                                duration: 700, ...(ui.view === '3d' ? TILT : { pitch: 0, bearing: 0 }) })
     }
-    if (ui.view === '3d') note = apply3d(map!, vectors, true, false) || note
+    if (ui.view === '3d') void raise(false)
   }
 
-  // Entering or leaving the 3D tab tilts the map and raises or flattens what is drawn.
+  // The 3D tab: LoD2 shells where the cache holds a city model for the area (city3d.ts),
+  // footprints raised by their height column for every building without one (extrude.ts).
+  let area: number[] | null = null
+  let base = '' // the 2D note, kept to restore when leaving 3D
+  async function raise(move: boolean) {
+    const m = map!
+    const b = m.getBounds()
+    // Footprints with a gml_id pick their shells; without any (a raster, OSM) all are shown.
+    const gml = vectors.flatMap(({ fc }) => fc.features.map((f) => f.properties?.gml_id)).filter(Boolean)
+    const city = await showCity(m, area ?? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+                                gml.length ? new Set(gml.map(String)) : null)
+    if (ui.view !== '3d') { hideCity(m); return } // left 3D while the shells were loading
+    note = [city.note, apply3d(m, vectors, true, move, city.ids)].filter(Boolean).join(' · ') || base
+  }
+
   let was3d = false
   $effect(() => {
     const is3d = ui.view === '3d'
     if (!ready || !map || is3d === was3d) return
     was3d = is3d
-    const msg = apply3d(map, vectors, is3d)
-    if (is3d && msg) note = msg
+    if (is3d) { base = note; void raise(true); return }
+    hideCity(map)
+    apply3d(map, vectors, false)
+    note = base
   })
 
   let currentKeys: string[] = []

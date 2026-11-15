@@ -23,8 +23,10 @@ export function heightColumn(fc: FeatureCollection): string | null {
 
 const POLYGONS = ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]]
 
-/** Raise (on=true) or flatten the drawn layers; the message for the map's note, or ''. */
-export function apply3d(map: MapLibre, layers: Drawn[], on: boolean, move = true): string {
+/** Raise (on=true) or flatten the drawn layers; the message for the map's note, or ''.
+ *  ``shells`` are GML ids drawn as LoD2 shells already — their footprints stay down. */
+export function apply3d(map: MapLibre, layers: Drawn[], on: boolean, move = true,
+                        shells: Set<string> = new Set()): string {
   for (const { id } of layers) {
     if (map.getLayer(id + '-extrude')) map.removeLayer(id + '-extrude')
     for (const s of ['-fill', '-line', '-centre']) {
@@ -39,6 +41,8 @@ export function apply3d(map: MapLibre, layers: Drawn[], on: boolean, move = true
     return ''
   }
   let raised = 0
+  let boxes = 0 // footprints raised as boxes — no shell for them
+  const columns = new Set<string>()
   for (const { id, colour, fc } of layers) {
     const column = heightColumn(fc)
     if (!column || !map.getSource(id)) {
@@ -46,8 +50,13 @@ export function apply3d(map: MapLibre, layers: Drawn[], on: boolean, move = true
       continue
     }
     raised += 1
+    columns.add(column)
+    boxes += fc.features.filter((f) => /Polygon/.test(String((f.geometry as { type?: string })?.type)) &&
+                                       !shells.has(String(f.properties?.gml_id))).length
     map.addLayer({
-      id: id + '-extrude', type: 'fill-extrusion', source: id, filter: POLYGONS as never,
+      id: id + '-extrude', type: 'fill-extrusion', source: id,
+      filter: (shells.size ? ['all', POLYGONS, ['!', ['in', ['to-string', ['get', 'gml_id']],
+                                                      ['literal', [...shells]]]]] : POLYGONS) as never,
       paint: {
         'fill-extrusion-color': ['case', ['boolean', ['feature-state', 'selected'], false],
                                  '#facc15', colour as string] as never,
@@ -58,5 +67,10 @@ export function apply3d(map: MapLibre, layers: Drawn[], on: boolean, move = true
     })
   }
   if (move) map.easeTo({ pitch: TILT.pitch, bearing: TILT.bearing, duration: 800 })
-  return raised ? '' : '3D: keine Ebene mit Höhenspalte (z. B. measured_height, height) — alles bleibt flach.'
+  if (boxes) {
+    return `${boxes} ${shells.size ? 'weitere ' : ''}Gebäude als Quader aus ${[...columns].join(', ')}` +
+           (shells.size ? ' — für sie liegt kein LoD2-Modell im Cache' : ' — kein LoD2-Modell im Cache, nur Grundriss und Höhe')
+  }
+  if (raised || shells.size) return ''
+  return '3D: keine Ebene mit Höhenspalte (z. B. measured_height, height) und kein LoD2-Modell — alles bleibt flach.'
 }

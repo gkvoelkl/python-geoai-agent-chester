@@ -14,6 +14,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.6",
     "@types/node": "^24.10.1",
+    "@types/three": "^0.181.0",
     "svelte": "^5.45.2",
     "svelte-check": "^4.3.4",
     "tailwindcss": "^4.3.5",
@@ -28,6 +29,7 @@
     "dompurify": "^3.4.18",
     "highlight.js": "^11.12.0",
     "maplibre-gl": "^6.18.0",
-    "marked": "^18.2.0"
+    "marked": "^18.2.0",
+    "three": "^0.181.0"
   }
 }

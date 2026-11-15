@@ -70,9 +70,13 @@ darunter vier Reiter:
   Regensburg rund 20 s) und liegt mit im Cache.
   Kleine Flächen (unter 300 m, etwa Gebäudegrundrisse) bekommen bis Zoomstufe 15,5 einen
   Marker in ihrer Mitte, damit sie in der Stadtübersicht nicht verschwinden.
-- *3D* — dieselbe Karte, geneigt; Flächen mit einer Höhenspalte (`measured_height` bei
-  LoD2-Gebäuden, `height` bei OSM) stehen in ihrer Höhe. Ohne Höhenspalte bleibt alles flach,
-  und die Karte sagt es.
+- *3D* — dieselbe Karte, geneigt. Liegt für das Gebiet ein **LoD2-Stadtmodell** im Cache
+  (die `.cityjson`, die `fetch_cityjson` holt), stehen die Gebäude als echte Schalen da —
+  Wände grau, Dächer rot, mit Dachform —, gezeichnet mit three.js auf der Grundkarte, jedes
+  Gebäude auf Höhe 0 (die Karte hat kein Gelände). Zeigt die Auswahl Grundrisse mit
+  `gml_id`, erscheinen genau deren Schalen. Gebäude ohne Schale werden aus ihrer
+  Höhenspalte (`measured_height`, `height`) als Quader hochgezogen, und die Karte sagt, wie
+  viele das sind. Ohne Modell und ohne Höhenspalte bleibt alles flach.
 - *Tabelle* — die Attribute; bei einer Karte mit mehreren Layern ein Reiter je Layer. Eine
   Zeile und ihr Objekt auf der Karte sind verknüpft: Was du in der Tabelle anklickst, ist
   beim Wechsel auf die Karte hervorgehoben, und umgekehrt.

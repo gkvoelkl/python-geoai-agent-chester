@@ -6,7 +6,8 @@ frontend is built into ``frontend/dist`` and **checked in**, so running Chester'
 
 Routes: ``/api/inventory`` (the one list), ``/api/geojson?key=…``, ``/api/table?key=…``,
 ``/api/raster?key=…`` (builds the display copy, ``chester.ui.rasters``) and
-``/api/tiles/{z}/{x}/{y}.png?key=…``, ``/api/agents`` and ``POST /api/chat`` (UI.3,
+``/api/tiles/{z}/{x}/{y}.png?key=…``, ``/api/city`` and ``/api/city/{name}`` (LoD2 shells
+for the 3D tab, ``chester.ui.city3d``), ``/api/agents`` and ``POST /api/chat`` (UI.3,
 ``chester.ui.chat``), ``GET/PUT /api/settings`` (``chester.ui.settings``); everything else
 is the frontend. Started by ``ui.py`` at the repository root.
 """
@@ -20,7 +21,7 @@ from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from chester.ui import chat, data, rasters, settings
+from chester.ui import chat, city3d, data, rasters, settings
 
 #: The built frontend — next to this package, not inside the namespace package.
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -64,6 +65,7 @@ class ChatIn(BaseModel):
 def create_app(workspace: str) -> FastAPI:
     app = FastAPI(title="Chester UI", docs_url="/api/docs", openapi_url="/api/openapi.json")
     _data_routes(app, workspace)
+    _city_routes(app, workspace)
     _chat_routes(app)
     _settings_routes(app)
     _mount_frontend(app)
@@ -103,6 +105,21 @@ def _chat_routes(app: FastAPI) -> None:
         return StreamingResponse(chat.stream(incoming.agent, incoming.text),
                                  media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def _city_routes(app: FastAPI, workspace: str) -> None:
+    @app.get("/api/city")
+    def city_models() -> list[dict]:
+        return city3d.models(workspace)
+
+    @app.get("/api/city/{name}")
+    def city_mesh(name: str) -> dict:
+        try:
+            return city3d.mesh(workspace, name)
+        except KeyError as exc:
+            raise HTTPException(404, f"no city model {name!r} in the cache") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
 
 def _data_routes(app: FastAPI, workspace: str) -> None:

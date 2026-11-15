@@ -2018,7 +2018,13 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   feste Rasterplätze — die Griffe haben welche, und eine automatisch platzierte Spalte rutschte
   sonst in die nächste freie Zelle; die Anzeige hat die Reiter „Karte |
   Tabelle | Zusammenhang“, die Karte bleibt unter den anderen geladen (Ausschnitt bleibt).
-  **3D** (`extrude.ts`): dieselbe Karte geneigt, Flächen mit Höhenspalte als `fill-extrusion`.
+  **3D**: LoD2-Schalen aus einer `.cityjson` im Cache (`chester/ui/city3d.py` →
+  `/api/city/{name}`, Dreiecke in Web-Mercator-Metern um einen Mittelpunkt — UTM-Versatz
+  hätte Regensburg um die Meridiankonvergenz von 2,3° verdreht; jedes Gebäude auf 0;
+  `city3d.ts` zeichnet sie mit three.js als MapLibre-Custom-Layer, nachgeladen erst im
+  3D-Reiter). Die Triangulierung ist `cityexport.building_surfaces`, dieselbe wie in der
+  eigenständigen 3D-Seite. Grundrisse ohne Schale (Join über `gml_id`) hebt `extrude.ts`
+  als `fill-extrusion` an.
   **/verbose** (`TurnDetails.svelte`): von der Oberfläche selbst ausgewertet — die
   Gateway-Sitzung bleibt verbose, der Plan braucht es —, zeigt Argumente, Ergebnisse, Denken
   und Kosten; der Live-Eintrag bleibt nach dem Lauf stehen, die Kopie im Verlauf wird

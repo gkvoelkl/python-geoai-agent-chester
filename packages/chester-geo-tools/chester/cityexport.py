@@ -3,7 +3,8 @@
 Split out of `citymodel.py` on 2026-10-05 (1150 lines). `citymodel` turns CityGML into
 CityJSON and loads it; this writes CityJSON into the forms other tools read —
 `cityjson_to_gpkg_z` (footprints with Z for QGIS), `cityjson_to_glb_bytes` (the
-triangulated, semantically coloured mesh the 3D view embeds) and `render_cityjson_html`
+triangulated, semantically coloured mesh the 3D view embeds; `building_surfaces` is that
+triangulation, shared with the UI) and `render_cityjson_html`
 (a MapLibre map of extruded footprints). The vertex helpers live here because every
 export needs them.
 """
@@ -248,8 +249,30 @@ def _triangulate_rings(rings3d):
     return pts3d, tris
 
 
-def cityjson_to_glb_bytes(cj_dict, center=None) -> tuple:  # noqa: C901
-# C901 exception: CityJSON geometry types plus triangulation special cases
+def building_surfaces(cj_dict, center):
+    """Yield ``(building id, points - center, triangles, surface type)`` per surface."""
+    import numpy as np
+
+    verts = _decompress_vertices(cj_dict)
+    for oid, obj in cj_dict.get("CityObjects", {}).items():
+        if obj.get("type") not in (None, "Building", "BuildingPart"):
+            continue
+        for g in obj.get("geometry", []):
+            sem = g.get("semantics") or {}
+            surfaces, values = sem.get("surfaces", []), sem.get("values", [])
+            for i, surface in enumerate(g.get("boundaries", [])):
+                if not surface or len(surface[0]) < 3:
+                    continue
+                stype = (surfaces[values[i]].get("type")
+                         if i < len(values) and values[i] is not None
+                         and values[i] < len(surfaces) else None)
+                tri = _triangulate_rings([[np.asarray(verts[idx]) - center for idx in ring]
+                                          for ring in surface])
+                if tri is not None:
+                    yield oid, tri[0], tri[1], stype
+
+
+def cityjson_to_glb_bytes(cj_dict, center=None) -> tuple:
     """CityJSON dict → (glb bytes, building count). Recentred to ``center`` (the model
     centroid if not given) — pass the same center to align a basemap plane."""
     import numpy as np
@@ -263,42 +286,19 @@ def cityjson_to_glb_bytes(cj_dict, center=None) -> tuple:  # noqa: C901
     V: list = []
     F: list = []
     C: list = []
-    n_buildings = 0
-    for obj in cj_dict.get("CityObjects", {}).values():
-        if obj.get("type") not in (None, "Building", "BuildingPart"):
-            continue
-        contributed = False
-        for g in obj.get("geometry", []):
-            boundaries = g.get("boundaries", [])
-            sem = g.get("semantics") or {}
-            surfaces, values = sem.get("surfaces", []), sem.get("values", [])
-            for i, surface in enumerate(boundaries):
-                if not surface or len(surface[0]) < 3:
-                    continue
-                stype = (surfaces[values[i]].get("type")
-                         if i < len(values) and values[i] is not None
-                         and values[i] < len(surfaces) else None)
-                rings3d = [[np.asarray(verts[idx]) - center for idx in ring]
-                           for ring in surface]
-                tri = _triangulate_rings(rings3d)
-                if tri is None:
-                    continue
-                pts, tris = tri
-                off = len(V)
-                V.extend(pts)
-                C.extend([_SURFACE_RGB.get(stype, _SURFACE_RGB[None])] * len(pts))
-                F.extend([[off + a, off + b, off + c] for a, b, c in tris])
-                contributed = True
-        if contributed:
-            n_buildings += 1
-
+    built = set()
+    for oid, pts, tris, stype in building_surfaces(cj_dict, center):
+        off = len(V)
+        V.extend(pts)
+        C.extend([_SURFACE_RGB.get(stype, _SURFACE_RGB[None])] * len(pts))
+        F.extend([[off + a, off + b, off + c] for a, b, c in tris])
+        built.add(oid)
     if not F:
         return b"", 0
-    colors = np.hstack([np.asarray(C, dtype=np.uint8),
-                        np.full((len(C), 1), 255, dtype=np.uint8)])  # RGBA
-    mesh = trimesh.Trimesh(vertices=np.asarray(V), faces=np.asarray(F),
-                           vertex_colors=colors, process=False)
-    return mesh.export(file_type="glb"), n_buildings
+    colors = np.hstack([np.asarray(C, dtype=np.uint8), np.full((len(C), 1), 255, np.uint8)])
+    mesh = trimesh.Trimesh(vertices=np.asarray(V), faces=np.asarray(F), vertex_colors=colors,
+                           process=False)
+    return mesh.export(file_type="glb"), len(built)
 
 
 def _cdn_guard(global_name: str, host: str) -> str:

@@ -23,7 +23,8 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
   so eingefärbt, wie Chester sie gezeichnet hat. Beschreibung:
   [`doc/oberflaeche.md`](./doc/oberflaeche.md). Wer Chester nur benutzt, braucht dafür kein
   Node — das Frontend liegt gebaut im Repository. Ein Reiter **3D** neigt die Karte und
-  zieht Flächen mit Höhenspalte (`measured_height`, `height`) in die Höhe; `/verbose` im
+  zeigt die LoD2-Gebäude aus dem Cache als echte Schalen mit Dachform (three.js); was kein
+  Stadtmodell hat, wird aus seiner Höhenspalte (`measured_height`, `height`) hochgezogen; `/verbose` im
   Chat zeigt zu jedem Lauf Werkzeugargumente und -ergebnisse, das Denken und die Kosten;
   im Zusammenhang lassen sich die Rechtecke mit der Maus verschieben.
 - **Relationen zwischen Prompt, Daten und Karte** (`chester/relations.py`): Jeder Lauf hält
