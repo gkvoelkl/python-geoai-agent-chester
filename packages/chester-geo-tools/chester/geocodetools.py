@@ -156,7 +156,8 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
         ``candidates`` with ``ambiguous: true`` — sanity-check the display
         name and area, and if wrong, re-query with a more specific name (add
         region/country). Optionally saves the boundary polygon of the top hit
-        to output_path. Feed the bbox into osm_features or stac_search.
+        to output_path. The bbox feeds stac_search and the raster fetchers; for OSM
+        features in a named area pass the name itself, ``osm_features(place=…)``.
 
         ``match_class``/``match_type`` say *what kind of thing* was matched
         (``boundary=administrative`` is a place, ``amenity=courthouse`` is a

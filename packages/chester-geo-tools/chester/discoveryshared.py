@@ -125,8 +125,8 @@ Most tasks start by turning a place/time into data:
   `area_km2` is the place meant before continuing — re-query with region/country
   (e.g. "Neustadt, Rhineland-Palatinate") if the top hit is wrong. A wildly large
   or tiny `area_km2` is a sign the match is off.
-- `osm_features(tags={"building": true}, bbox=[...])` or `place="Bonn"` → download
-  OSM vectors (buildings: {"building": true}; roads: {"highway": true}). Output is
+- `osm_features(tags={"building": true}, place="Bonn")` → OSM vectors clipped to the
+  named area; `bbox=` only for a bare rectangle. Buildings {"building": true}. Output is
   WGS84 (EPSG:4326); reproject to a metric CRS before measuring. To select by an
   attribute, pass `where={"addr:street": "Hollerweg"}`; it filters during
   download, so you get just those features in one call (no inspect-then-filter).

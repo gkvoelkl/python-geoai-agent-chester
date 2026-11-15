@@ -122,10 +122,12 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
     ) -> dict:
         """Download OSM features matching ``tags`` as a GeoJSON layer (WGS84).
 
-        Provide either ``place`` (e.g. "Bonn, Germany" — prefer it for named
-        areas) or ``bbox`` as
-        [west, south, east, north]. tags examples: {"building": true} for
-        buildings, {"highway": true} for roads, {"natural": "water"} for water.
+        **For a named area (city, Gemeinde, Kreis) pass ``place``, not a bbox from
+        ``geocode``.** ``place`` clips to the official boundary; a bbox also holds the
+        neighbouring places, the count is wrong and the call must be repeated (2026-11-15:
+        every run that took geocode's bbox called this twice). ``bbox`` [west, south, east,
+        north] only for a bare rectangle. tags: {"building": true} buildings,
+        {"highway": true} roads, {"natural": "water"} water.
 
         **Several tag keys are OR, never AND** — `{"boundary": "administrative",
         "admin_level": 8}` returns everything administrative *plus* everything at
@@ -149,9 +151,8 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
         (case-insensitive exact match, every pair must hold). This avoids
         downloading a whole town and filtering afterwards.
 
-        ``max_features`` defaults to None (keep every matched feature); pass
-        an int only to cap a very large area for a quick map — the result's
-        ``warning`` then flags that the count is incomplete.
+        ``max_features`` defaults to None (keep all); an int caps a very large area for a
+        quick map, and the result's ``warning`` then flags the count as incomplete.
 
         With ``place``, OSM returns every feature that *touches* the area,
         geometry uncut — a forest reaching into the city arrives whole. The
@@ -162,7 +163,8 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
         and counts are NOT those of the named area.
         """
         if not place and not bbox:
-            return {"ok": False, "error": "provide either place or bbox"}
+            return {"ok": False, "error": "provide place (a named area, e.g. 'Tegernheim' — "
+                    "clipped to its boundary) or bbox (a bare rectangle)"}
         try:
             import osmnx as ox
 
