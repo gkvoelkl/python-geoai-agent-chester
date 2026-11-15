@@ -54,8 +54,13 @@ arbeitet, mit Uhr und dem aktuellen Schritt, dazu der **Plan** des Agenten, die 
 mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die Liste neu und zeigt die
 neue Karte oder, ohne Karte, die Ergebnisse des letzten Schritts.
 
+`/verbose` im Chat schaltet **Details** ein oder aus (`/verbose on|off` gezielt): zu jedem
+Lauf die Werkzeugaufrufe mit Argumenten und Ergebnis zum Aufklappen, das Denken des Modells
+und was der Lauf gekostet hat (Dauer, Tokens, Modellaufrufe). Die Oberfläche wertet den
+Befehl selbst aus; der Browser merkt sich die Einstellung.
+
 **Rechts** das, was ausgewählt ist — oben Name, Herkunft und der Prompt, aus dem es stammt,
-darunter drei Reiter:
+darunter vier Reiter:
 
 - *Karte* — Vektoren in ihrer Farbe oder als Choroplethe mit Legende, wenn Chester sie so
   gezeichnet hat (dieselben Klassen, dieselbe Farbskala). Raster erscheinen als Kacheln;
@@ -63,13 +68,20 @@ darunter drei Reiter:
   Mauszeiger steht der Wert — gelesen aus der Originaldatei, nicht aus der für die Anzeige
   umgerechneten Kopie. Die Kopie entsteht beim ersten Ansehen einmalig (beim DGM1 von
   Regensburg rund 20 s) und liegt mit im Cache.
+  Kleine Flächen (unter 300 m, etwa Gebäudegrundrisse) bekommen bis Zoomstufe 15,5 einen
+  Marker in ihrer Mitte, damit sie in der Stadtübersicht nicht verschwinden.
+- *3D* — dieselbe Karte, geneigt; Flächen mit einer Höhenspalte (`measured_height` bei
+  LoD2-Gebäuden, `height` bei OSM) stehen in ihrer Höhe. Ohne Höhenspalte bleibt alles flach,
+  und die Karte sagt es.
 - *Tabelle* — die Attribute; bei einer Karte mit mehreren Layern ein Reiter je Layer. Eine
   Zeile und ihr Objekt auf der Karte sind verknüpft: Was du in der Tabelle anklickst, ist
   beim Wechsel auf die Karte hervorgehoben, und umgekehrt.
 - *Zusammenhang* — ein Graph von links nach rechts: Input → Prompt → Output → Karte, an den
   Kanten das Werkzeug, das den Schritt gemacht hat. Ein Klick wählt aus; die Kette bleibt
-  hell, der Rest wird blass. Stammt der Prompt von Chester-Code, steht sein **Programm**
-  daneben.
+  hell, der Rest wird blass. Die Richtung (von links nach rechts oder von oben nach unten)
+  wählt die Oberfläche so, dass der Graph im Bereich am größten erscheint; jedes Rechteck
+  lässt sich mit der Maus verschieben. Stammt der Prompt von Chester-Code, steht sein
+  **Programm** daneben.
 
 Oben rechts öffnet **Einstellungen** die Konfiguration (`.chester/chester.json`) als Text.
 Gespeichert wird nur gültiges JSON mit einem Modell; die vorige Fassung bleibt als

@@ -4,10 +4,11 @@
   import { promptsNewestFirst, selectLastOutputs, selectMap, selectPrompt, ui } from './state.svelte'
 
   interface Agent { kind: string; label: string; port: number; up: boolean }
-  interface Step { name: string; ok: boolean | null }
+  import TurnDetails, { type Step } from './TurnDetails.svelte'
   interface PlanItem { content?: string; active_form?: string; status?: string }
   interface Turn { prompt: string; answer: string; steps: Step[]; error: string; busy: boolean;
-                   started: string; plan: PlanItem[]; agent: string }
+                   started: string; plan: PlanItem[]; agent: string; thinking: string;
+                   metrics: Record<string, unknown> | null; note?: string; recorded?: string }
   // Same markers as the dashboard's plan panel (planpanel.py), so both read alike.
   const MARK: Record<string, string> = { pending: '○', in_progress: '▶', completed: '✓',
                                          cancelled: '✗', blocked: '⏸' }
@@ -54,12 +55,19 @@
       // The plan is state, not one more event: the newest write_plan replaces the box.
       const plan = event.name === 'write_plan' ? planOf(event.args) : null
       if (plan) turn.plan = plan
-      else turn.steps.push({ name: String(event.name), ok: null })
+      else turn.steps.push({ name: String(event.name), ok: null,
+                             args: event.args == null ? undefined : String(event.args) })
     }
     else if (event.type === 'tool_result') {
       const step = [...turn.steps].reverse().find((s) => s.name === event.name && s.ok === null)
-      if (step) step.ok = !event.error
-    } else if (event.type === 'error') turn.error = String(event.message)
+      if (step) {
+        step.ok = !event.error
+        step.result = event.result == null ? undefined : String(event.result)
+        step.seconds = typeof event.duration === 'number' ? event.duration : undefined
+      }
+    } else if (event.type === 'thinking') turn.thinking += String(event.text ?? '')
+    else if (event.type === 'metrics') turn.metrics = event
+    else if (event.type === 'error') turn.error = String(event.message)
   }
 
   // After a turn the cache holds what it produced; show the newest map, else its last output.
@@ -73,12 +81,28 @@
     selectLastOutputs(newest.id)
   }
 
+  // `/verbose` is the UI's own switch: the gateway session is always verbose (the plan needs
+  // it), so forwarding `/verbose off` would only cost the plan. Shown: arguments, results,
+  // thinking, cost — kept per viewer.
+  let details = $state((() => { try { return localStorage.getItem('chester-details') === 'on' } catch { return false } })())
+  function verbose(arg: string) {
+    details = arg === 'on' ? true : arg === 'off' ? false : !details
+    try { localStorage.setItem('chester-details', details ? 'on' : 'off') } catch { /* not kept */ }
+    turns.push({ prompt: `/verbose ${arg}`.trim(), answer: '', steps: [], error: '', busy: false,
+                 started: new Date().toISOString(), plan: [], agent, thinking: '', metrics: null,
+                 note: details ? 'Details an: Werkzeuge mit Argumenten und Ergebnis, Denken, Kosten.'
+                               : 'Details aus.' })
+    scrollDown()
+  }
+
   async function send() {
     const prompt = text.trim()
     if (!prompt || busy) return
+    const command = prompt.match(/^\/verbose(?:\s+(on|off))?\s*$/i)
+    if (command) { text = ''; verbose((command[1] ?? '').toLowerCase()); return }
     text = ''
     turns.push({ prompt, answer: '', steps: [], error: '', busy: true, started: new Date().toISOString(),
-                 plan: [], agent })
+                 plan: [], agent, thinking: '', metrics: null })
     const turn = turns[turns.length - 1]
     scrollDown()
     try {
@@ -106,10 +130,9 @@
     }
     turn.busy = false
     await onTurnDone()
-    // Recorded in the cache now? Then the history shows it; a run without data stays live.
-    if (history.some((p) => p.text === turn.prompt && p.ts >= turn.started.slice(0, 19))) {
-      turns.splice(turns.indexOf(turn), 1)
-    }
+    // Recorded in the cache now? Then this live entry stands for it — it carries what the
+    // history cannot (tool arguments, results, thinking, cost), so the history copy is hidden.
+    turn.recorded = history.find((p) => p.text === turn.prompt && p.ts >= turn.started.slice(0, 19))?.id
     selectNewest()
     loadAgents()
   }
@@ -188,7 +211,7 @@
   </div>
 
   <div class="flex-1 space-y-4 overflow-y-auto overflow-x-hidden p-3 text-sm" bind:this={log}>
-    {#each history as p (p.id)}
+    {#each history.filter((p) => !turns.some((t) => t.recorded === p.id)) as p (p.id)}
       <button class="ml-6 block w-[calc(100%-1.5rem)] rounded-lg bg-selected px-3 py-2 text-left"
               onclick={() => selectPrompt(p.id)} title="Daten dieses Prompts zeigen">
         {p.text}
@@ -227,6 +250,10 @@
             <span class="step" class:fail={s.ok === false}>{s.ok === null ? (t.busy ? '… ' : '') : s.ok ? '✓ ' : '✗ '}{s.name}</span>
           {/each}
         </div>
+      {/if}
+      {#if t.note}<div class="text-xs text-faint">{t.note}</div>{/if}
+      {#if details && (t.steps.length || t.thinking || t.metrics)}
+        <TurnDetails steps={t.steps} thinking={t.thinking} metrics={t.metrics} />
       {/if}
       {#if t.answer}<div class="answer leading-relaxed">{@html markdown(t.answer)}</div>{/if}
       {#if t.error}<div class="text-xs text-red-500">{t.error}</div>{/if}

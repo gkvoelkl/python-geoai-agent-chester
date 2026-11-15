@@ -8,6 +8,7 @@
   import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
   import { onMount } from 'svelte'
   import { api, type FeatureCollection, type MapStyle, type RasterInfo } from './api'
+  import { apply3d, TILT, type Drawn } from './extrude'
   import { DARK } from './theme'
   import { colours, legendRows, stepExpression } from './choropleth'
   import { PALETTE, datasetByKey, mapById, shownKeys, ui } from './state.svelte'
@@ -27,6 +28,7 @@
   const LINES = ['Polygon', 'MultiPolygon', 'LineString', 'MultiLineString']
   const cache = new globalThis.Map<string, FeatureCollection>()
   let drawn: string[] = []
+  let vectors: Drawn[] = [] // what the 3D view raises
   let highlighted: { source: string; id: number } | null = null
 
   setWorkerUrl(workerUrl)
@@ -59,13 +61,14 @@
 
   function clear() {
     for (const id of drawn) {
-      for (const suffix of ['-fill', '-line', '-point', '-raster', '-centre']) {
+      for (const suffix of ['-extrude', '-fill', '-line', '-point', '-raster', '-centre']) {
         if (map!.getLayer(id + suffix)) map!.removeLayer(id + suffix)
       }
       if (map!.getSource(id)) map!.removeSource(id)
       if (map!.getSource(id + '-centres')) map!.removeSource(id + '-centres')
     }
     drawn = []
+    vectors = []
     highlighted = null
   }
 
@@ -201,6 +204,7 @@
       if (keys !== currentKeys) return
       addLayer(`ds${i}`, key, fc, fill ?? colour)
       extendByFeatures(bounds, fc)
+      vectors.push({ id: `ds${i}`, colour: fill ?? colour, fc })
       if (fc.truncated) note = `${d.name}: ${fc.features.length} von ${fc.total} Objekten gezeigt.`
       if (!fc.features.length) note = `${d.name}: leer (0 Objekte).`
     }
@@ -208,9 +212,20 @@
     const right = legend || keys.length > 1 ? 230 : 50
     if (!bounds.isEmpty()) {
       map!.fitBounds(bounds, { padding: { top: 50, bottom: 50, left: 50, right }, maxZoom: 18,
-                               duration: 700 })
+                               duration: 700, ...(ui.view === '3d' ? TILT : { pitch: 0, bearing: 0 }) })
     }
+    if (ui.view === '3d') note = apply3d(map!, vectors, true, false) || note
   }
+
+  // Entering or leaving the 3D tab tilts the map and raises or flattens what is drawn.
+  let was3d = false
+  $effect(() => {
+    const is3d = ui.view === '3d'
+    if (!ready || !map || is3d === was3d) return
+    was3d = is3d
+    const msg = apply3d(map, vectors, is3d)
+    if (is3d && msg) note = msg
+  })
 
   let currentKeys: string[] = []
   $effect(() => {

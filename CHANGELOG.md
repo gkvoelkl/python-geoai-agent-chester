@@ -22,7 +22,10 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
   erscheinen als Kacheln mit Schummerung und dem Wert unter dem Mauszeiger; Karten werden
   so eingefärbt, wie Chester sie gezeichnet hat. Beschreibung:
   [`doc/oberflaeche.md`](./doc/oberflaeche.md). Wer Chester nur benutzt, braucht dafür kein
-  Node — das Frontend liegt gebaut im Repository.
+  Node — das Frontend liegt gebaut im Repository. Ein Reiter **3D** neigt die Karte und
+  zieht Flächen mit Höhenspalte (`measured_height`, `height`) in die Höhe; `/verbose` im
+  Chat zeigt zu jedem Lauf Werkzeugargumente und -ergebnisse, das Denken und die Kosten;
+  im Zusammenhang lassen sich die Rechtecke mit der Maus verschieben.
 - **Relationen zwischen Prompt, Daten und Karte** (`chester/relations.py`): Jeder Lauf hält
   fest, welche Daten er geholt, gelesen und berechnet hat, welche Karte welche Daten bündelt
   und wie sie eingefärbt ist, dazu Antwort und — bei Chester-Code — die Programme. Das liegt

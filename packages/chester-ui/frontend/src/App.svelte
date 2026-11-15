@@ -25,8 +25,8 @@
     load()
     fitWindow()
   })
-  const VIEWS = [{ id: 'map', label: 'Karte' }, { id: 'table', label: 'Tabelle' },
-                 { id: 'graph', label: 'Zusammenhang' }] as const
+  const VIEWS = [{ id: 'map', label: 'Karte' }, { id: '3d', label: '3D' },
+                 { id: 'table', label: 'Tabelle' }, { id: 'graph', label: 'Zusammenhang' }] as const
   let settingsOpen = $state(false)
 
   const counts = $derived({
@@ -87,7 +87,7 @@
     </nav>
     <div class="relative min-h-0">
       <!-- The map stays mounted under the other views: switching back keeps its view and layers. -->
-      <div class="h-full" class:invisible={ui.view !== 'map'}><MapView /></div>
+      <div class="h-full" class:invisible={ui.view !== 'map' && ui.view !== '3d'}><MapView /></div>
       <!-- z-[5]: above the map's own controls and attribution (z-index 2) -->
       {#if ui.view === 'table'}<div class="absolute inset-0 z-[5] bg-panel"><TableView /></div>{/if}
       {#if ui.view === 'graph'}<div class="absolute inset-0 z-[5] bg-canvas"><GraphView /></div>{/if}

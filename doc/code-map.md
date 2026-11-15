@@ -2018,7 +2018,12 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   feste Rasterplätze — die Griffe haben welche, und eine automatisch platzierte Spalte rutschte
   sonst in die nächste freie Zelle; die Anzeige hat die Reiter „Karte |
   Tabelle | Zusammenhang“, die Karte bleibt unter den anderen geladen (Ausschnitt bleibt).
-  **Zusammenhang** (Phase UI.4, `GraphView.svelte`): Knoten Prompt/Daten/Karte, Kanten Input → Prompt → Output (mit dem Werkzeug
+  **3D** (`extrude.ts`): dieselbe Karte geneigt, Flächen mit Höhenspalte als `fill-extrusion`.
+  **/verbose** (`TurnDetails.svelte`): von der Oberfläche selbst ausgewertet — die
+  Gateway-Sitzung bleibt verbose, der Plan braucht es —, zeigt Argumente, Ergebnisse, Denken
+  und Kosten; der Live-Eintrag bleibt nach dem Lauf stehen, die Kopie im Verlauf wird
+  ausgeblendet. **Zusammenhang** (Phase UI.4, `GraphView.svelte`): dagre rechnet beide
+  Richtungen und nimmt die, die im Bereich am größten erscheint; Knoten sind ziehbar. Knoten Prompt/Daten/Karte, Kanten Input → Prompt → Output (mit dem Werkzeug
   beschriftet) und Prompt → Karte, Daten → Karte; Anordnung von links nach rechts mit
   `dagre`, gezeichnet mit Svelte Flow. Die Kanten kommen **je Prompt** aus `/api/inventory`
   (`edges`) — ein Layer kann Output des einen und Input des nächsten Prompts sein. Ein Klick

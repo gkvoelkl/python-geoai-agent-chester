@@ -180,3 +180,22 @@ def test_column_borders_can_be_dragged(ui_url, browser):
     page.wait_for_selector("aside.chat")
     assert abs(_box(page, "aside.chat")["width"] - 320) <= 2  # remembered
     page.close()
+
+
+def test_verbose_is_the_uis_own_switch(ui_url, browser):
+    """`/verbose` toggles the details in the chat — handled by the UI, never sent to the
+    gateway, whose session stays verbose for the plan (2026-11-15)."""
+    page = browser.new_page()
+    sent: list[str] = []
+    page.on("request", lambda r: r.url.endswith("/api/chat") and sent.append(r.post_data or ""))
+    page.goto(ui_url)
+    box = page.locator("textarea")
+    box.click()
+    box.type("/verbose")
+    box.press("Enter")
+    page.wait_for_selector("text=Details an")
+    box.type("/verbose off")
+    box.press("Enter")
+    page.wait_for_selector("text=Details aus.")
+    assert sent == []  # nothing went to the gateway
+    page.close()

@@ -4,7 +4,7 @@
   // dagre, drawn by Svelte Flow. A click selects like the list does; the selection and its
   // neighbours stay bright, the rest fades.
   import dagre from '@dagrejs/dagre'
-  import { Background, Controls, SvelteFlow, type Edge, type Node } from '@xyflow/svelte'
+  import { Background, Controls, Position, SvelteFlow, type Edge, type Node } from '@xyflow/svelte'
   import '@xyflow/svelte/dist/style.css'
   import FitSelection from './FitSelection.svelte'
   import { DARK } from './theme'
@@ -19,6 +19,11 @@
   function short(text: string, n = 42): string {
     return text.length > n ? text.slice(0, n - 1) + '…' : text
   }
+
+  // Positions the user gave by dragging; kept while the page is open.
+  const moved = new Map<string, { x: number; y: number }>()
+  // The panel's size picks the layout direction.
+  let size = $state({ w: 800, h: 600 })
 
   const graph = $derived.by(() => {
     const inv = ui.inventory
@@ -44,17 +49,32 @@
         links.push([`d:${key}`, `m:${m.id}`, ''])
       }
     }
-    const g = new dagre.graphlib.Graph()
-    g.setGraph({ rankdir: 'LR', nodesep: 18, ranksep: 80 })
-    g.setDefaultEdgeLabel(() => ({}))
-    for (const id of kinds.keys()) g.setNode(id, { width: W, height: H })
-    for (const [a, b] of links) g.setEdge(a, b)
-    dagre.layout(g)
+    // Lay out both ways and keep the one that shows largest in the panel: a long chain reads
+    // top-down in a tall panel, a fan of 14 outputs left-right. One fixed direction squeezed
+    // a five-step chain into a thin strip of unreadable boxes (2026-11-15).
+    const layout = (rankdir: 'LR' | 'TB') => {
+      const g = new dagre.graphlib.Graph()
+      g.setGraph({ rankdir, nodesep: 36, ranksep: rankdir === 'LR' ? 120 : 70, marginx: 20, marginy: 20 })
+      g.setDefaultEdgeLabel(() => ({}))
+      for (const id of kinds.keys()) g.setNode(id, { width: W, height: H })
+      for (const [a, b] of links) g.setEdge(a, b)
+      dagre.layout(g)
+      const { width = 1, height = 1 } = g.graph()
+      return { g, rankdir, scale: Math.min(size.w / width, size.h / height) }
+    }
+    const [lr, tb] = [layout('LR'), layout('TB')]
+    const { g, rankdir } = tb.scale > lr.scale ? tb : lr
+    const across = rankdir === 'LR'
     const nodes: Node[] = [...kinds].map(([id, { label, kind }]) => {
       const p = g.node(id)
-      return { id, position: { x: p.x - W / 2, y: p.y - H / 2 }, data: { label },
+      // A box the user dragged keeps its place; the layout only places the others.
+      return { id, position: moved.get(id) ?? { x: p.x - W / 2, y: p.y - H / 2 }, data: { label },
+               // Edges leave and enter along the layout's direction; the default top/bottom
+               // handles looped every left-right edge around its boxes (2026-11-15).
+               sourcePosition: across ? Position.Right : Position.Bottom,
+               targetPosition: across ? Position.Left : Position.Top,
                style: `width:${W}px; border-left: 4px solid ${COLOURS[kind]}; font-size: 11px; text-align: left`,
-               class: 'chester-node', draggable: false, connectable: false }
+               class: 'chester-node', draggable: true, connectable: false }
     })
     const edges: Edge[] = links.map(([source, target, tool], i) => ({
       id: `e${i}`, source, target, label: tool || undefined, labelStyle: 'font-size: 9px',
@@ -82,6 +102,7 @@
   let edges = $state.raw<Edge[]>([])
   $effect(() => {
     nodes = graph.nodes.map((n) => ({ ...n, selected: n.id === selectedId,
+                                      position: moved.get(n.id) ?? n.position,
                                       style: `${n.style}; opacity: ${!lit || lit.has(n.id) ? 1 : 0.25}` }))
     edges = graph.edges.map((e) => ({ ...e, style: `opacity: ${!lit || (lit.has(e.source) && lit.has(e.target)) ? 1 : 0.15}` }))
   })
@@ -95,10 +116,11 @@
 </script>
 
 <div class="flex h-full w-full">
-<div class="relative h-full min-w-0 flex-1">
+<div class="relative h-full min-w-0 flex-1" bind:clientWidth={size.w} bind:clientHeight={size.h}>
   {#if graph.nodes.length}
     <SvelteFlow bind:nodes bind:edges fitView colorMode={DARK ? 'dark' : 'light'} minZoom={0.2}
-                nodesDraggable={false} nodesConnectable={false} elementsSelectable={false}
+                nodesDraggable={true} nodesConnectable={false} elementsSelectable={false}
+                onnodedragstop={({ targetNode }) => { if (targetNode) moved.set(targetNode.id, { ...targetNode.position }) }}
                 onnodeclick={({ node }) => open(node.id)} proOptions={{ hideAttribution: true }}>
       <Background gap={24} />
       <Controls showLock={false} />
