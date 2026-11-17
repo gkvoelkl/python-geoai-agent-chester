@@ -11,6 +11,9 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ### Neu
 
+- **`fetch_lod2` liefert die Gebäudefunktion** als Spalte `function`: den ALKIS-Code aus
+  `bldg:function`, z. B. `31001_1000` für Wohngebäude. Bisher wurde er beim Lesen der
+  Kacheln verworfen.
 - **Eigene Oberfläche** (Paket `chester-ui`, Svelte 5 + FastAPI): `./start.sh` startet
   sie statt des SelmaKit-Dashboards (das gibt es weiter mit `--dashboard`). Sie zeigt die
   Daten im Cache auf einer Karte und als Tabelle, getrennt nach **Input** (aus Connectoren)
@@ -36,6 +39,11 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ### Behoben
 
+- **Eine Websuche ohne Treffer beendete den ganzen Lauf.** Der DuckDuckGo-Client wirft bei null
+  Treffern eine Ausnahme, und statt einer Antwort stand nur `No results found.` im Chat
+  (gemessen mit einer Frage zum ALKIS-Gebäudefeld). Fehler von `duckduckgo_search` und
+  `web_fetch` kommen jetzt als `ok: false` beim Modell an; es antwortet dann aus eigenem
+  Wissen und sagt das (`WebAccessCapability`).
 - **Startskripte hielten einen offenen Browser-Tab für einen belegten Port** — sie prüfen
   jetzt nur lauschende Sockets. `start.sh` prüfte außerdem noch Ollama, obwohl Chester über
   llama.cpp läuft; jetzt fragt es `/models` am konfigurierten Modellserver.

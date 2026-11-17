@@ -23,7 +23,8 @@ distribution/inequality, the streets affected. **Use real, per-building heights.
      east, north] in WGS84 (from `geocode`). The Bundesland auto-detects from the
      bbox; pass `state` (e.g. "BY") to force it; pass `street` to keep only that
      street. Output is a GeoPackage with a **`measured_height`** column (metres) in
-     a metric CRS (EPSG:25832/25833) — no reprojection needed before stats.
+     a metric CRS (EPSG:25832/25833) — no reprojection needed before stats — and
+     `function`, the ALKIS Gebäudefunktion code (`31001_1000` = Wohngebäude).
 
 2. **DSM − DTM (only if the user supplies a high-resolution DSM).**
    Building height = DSM − DTM, summarised per footprint. The **DTM** half is now

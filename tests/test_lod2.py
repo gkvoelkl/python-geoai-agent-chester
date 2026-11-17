@@ -10,8 +10,8 @@ import pytest
 
 from chester import lod2
 
-# A minimal AdV-style LoD2 building: 10×10 m square footprint at 100 m elevation,
-# measuredHeight 12.5 m, on Teststraße 7. Namespaces differ from the real tiles on
+# A minimal AdV-style LoD2 building: 10×10 m footprint at 100 m, measuredHeight 12.5 m, a
+# Wohngebäude (ALKIS 31001_1000), on Teststraße 7. Namespaces differ from the real tiles on
 # purpose — the parser matches local tag names, so it must still read it.
 _CITYGML = """<?xml version="1.0" encoding="UTF-8"?>
 <core:CityModel xmlns:core="http://www.opengis.net/citygml/2.0"
@@ -20,6 +20,7 @@ _CITYGML = """<?xml version="1.0" encoding="UTF-8"?>
     xmlns:xAL="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0">
   <core:cityObjectMember>
     <bldg:Building gml:id="B1">
+      <bldg:function>31001_1000</bldg:function>
       <bldg:measuredHeight uom="urn:adv:uom:m">12.5</bldg:measuredHeight>
       <bldg:address><core:Address><core:xalAddress><xAL:AddressDetails>
         <xAL:Thoroughfare><xAL:ThoroughfareNumber>7</xAL:ThoroughfareNumber>
@@ -43,9 +44,8 @@ def test_parse_citygml_extracts_height_address_and_footprint(tmp_path):
     assert len(gdf) == 1
     row = gdf.iloc[0]
     assert row["measured_height"] == 12.5
-    assert row["street"] == "Teststraße"
-    assert row["housenumber"] == "7"
-    assert row["gml_id"] == "B1"
+    assert row["function"] == "31001_1000"  # ALKIS Gebäudefunktion (2026-11-17)
+    assert (row["street"], row["housenumber"], row["gml_id"]) == ("Teststraße", "7", "B1")
     # 10×10 m square footprint, in the metric CRS, so area ≈ 100 m².
     assert gdf.crs.to_epsg() == 25832
     assert abs(row.geometry.area - 100.0) < 1e-6
@@ -56,7 +56,7 @@ def test_parse_citygml_empty_tile_returns_empty_frame(tmp_path):
     p = tmp_path / "empty.gml"
     p.write_text('<core:CityModel xmlns:core="x"/>', encoding="utf-8")
     gdf = lod2.parse_citygml(str(p))
-    assert gdf.empty and "measured_height" in gdf.columns
+    assert gdf.empty and {"measured_height", "function"} <= set(gdf.columns)
 
 
 def test_bayern_tiles_cover_regensburg_maximilianstrasse():

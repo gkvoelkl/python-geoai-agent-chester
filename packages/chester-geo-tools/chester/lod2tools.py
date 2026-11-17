@@ -28,9 +28,9 @@ building.
 - `fetch_lod2(bbox, output_path, state?, street?)` — fetch buildings for a WGS84
   bbox = [west, south, east, north]. The Bundesland is auto-detected from the bbox
   (or pass `state`, e.g. "BY"). Optional `street` keeps only that street's
-  buildings. Output is a GeoPackage with a **`measured_height`** column (metres)
-  plus `street`/`housenumber`, in a metric CRS (EPSG:25832/25833) — heights and
-  areas are already in metres, so no reprojection is needed before stats.
+  buildings. Output: a GeoPackage, metric CRS (EPSG:25832/25833), with **`measured_height`**
+  (metres), **`function`** — the ALKIS Gebäudefunktion code, e.g. `31001_1000` Wohngebäude
+  — and `street`/`housenumber`. No reprojection needed before stats.
 
 Typical flow: `geocode` → `fetch_lod2(bbox, ..., street=…)` → analyse
 `measured_height` (e.g. `vector_field_sum`, or a Gini) → `render_map(column=
@@ -67,9 +67,9 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
         ``bbox`` = [west, south, east, north] in WGS84. The Bundesland is
         auto-detected from the bbox unless ``state`` (e.g. "BY", "NW") is given.
         ``street`` keeps only buildings on that street (prefix match). Downloads
-        the covering CityGML tiles, parses footprint + laser-measured height +
-        address, clips to the bbox, and writes a GeoPackage with a
-        **``measured_height``** column (metres) in a metric CRS — the true,
+        the covering CityGML tiles, parses footprint + laser-measured height + ALKIS
+        building function (``function``) + address, clips to the bbox, writes a GeoPackage
+        with a **``measured_height``** column (metres) in a metric CRS — the true,
         per-building height. Use this for building heights instead of
         ``fetch_dem``/DSM−DTM. Returns counts, height stats, CRS and licence.
 

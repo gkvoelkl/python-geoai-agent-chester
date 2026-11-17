@@ -93,7 +93,7 @@ legte seinen Cache so unter `packages/chester-mcp/` an, bis es auf die Suche nac
 > hierher, statt eine eigene Zahl zu führen. `tests/test_doc_counts.py` gleicht sie
 > (und die MCP-Zahl in `usage.md`) gegen `geo_capabilities()` ab — Stand 2026-10-05.
 
-## Die 25 Capabilities auf einen Blick
+## Die 26 Capabilities auf einen Blick
 
 Jede erbt von `AbstractCapability` und hat `get_instructions()` (erzwungen durch
 `tests/test_structure.py`). Die sechs ältesten stammen aus Phase 1/2 und bilden den
@@ -110,6 +110,7 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
 | `ToolUsageCapability` | `runtime.usagelog` | *keine* — reiner Beobachter wie `RunLogCapability`, schreibt aber eine **einzige** Datei für alle Läufe: welches Werkzeug wann lief und wie es ausging. Trägt auch jeder Ressort-Agent von chester-team |
 | `NoneArgGuardCapability` | `runtime.argguard` | *keine* — macht aus der Zeichenkette `"None"`/`"null"` in einem Parameter, der null zulässt, ein echtes None, vor der Validierung und für jedes Werkzeug, auch innerhalb von `run_code`. Anlass: Nemotron schrieb `render_map(column="None")` |
 | `CancelCapability` | `runtime.cancel` | *keine* — beendet einen laufenden Lauf, wenn die Oberfläche es verlangt (Abbruchmarke unter `.chester/cancel/`), auch mitten in einem Modellaufruf (Phase UI.5) |
+| `WebAccessCapability` | `runtime.webaccess` | *keine eigenen* — die Anweisung zu `duckduckgo_search`/`web_fetch` (aus SelmaKit); ein Fehler dieser beiden kommt als `ok: false` zurück, statt den Lauf zu beenden |
 | `RelationLogCapability` | `runtime.relationlog` | *keine* — reiner Beobachter: nach jedem Lauf, welche Daten der Prompt genutzt und erzeugt hat und welche Karte welche Daten bündelt (`chester/relations.py`, Phase UI.1) |
 | `PlanGuardCapability` | `runtime.planguard` | *keine* — beantwortet einen unveränderten Plan mit einer Korrektur statt mit „Plan updated"; die mechanische Hälfte dessen, was die Instruktion nur erbittet |
 | `PromptCacheCapability` | `runtime.promptcache` | *keine* — schaltet Anthropics Prompt-Cache ein, und nur dann, wenn `model.model` ein Anthropic-Modell nennt. Ohne das zahlt ein gehosteter Lauf den ~14k-Token-Instruktionsvorspann bei jedem seiner ~20 Schritte |
@@ -1958,6 +1959,15 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   und jeder spätere Lauf wäre tot. `before_run` räumt eine alte Marke weg. Grenze: Ein
   Ressort von Chester-Team ist ein eigener Agent ohne die Capability; dort greift der
   Abbruch erst am nächsten Schritt des Orchestrators. Tests: `tests/test_cancel.py`.
+- `chester/runtime/webaccess.py` — `WebAccessCapability`: die Anweisung zum Web (Hinweis,
+  nie Messwert) und der Umgang mit seinem Schweigen. Die Werkzeuge kommen aus SelmaKit; der
+  DuckDuckGo-Client **wirft** bei null Treffern (`DDGSException: No results found.`), und ein
+  werfendes Werkzeug beendet den ganzen Lauf. Gemessen 2026-11-17 in der Oberfläche, zweimal
+  hintereinander: Frage nach dem ALKIS-Feld für die Gebäudenutzung, zwei Suchen ohne Treffer,
+  statt einer Antwort nur die Ausnahme. `on_tool_execute_error` gibt für die beiden
+  Web-Werkzeuge `ok: false` mit Grund zurück; die Anweisung sagt, dann aus eigenem Wissen zu
+  antworten und es als solches zu kennzeichnen. Nur die Web-Werkzeuge — ein werfendes
+  Geo-Werkzeug ist ein Fehler und bleibt laut. Tests: `tests/test_webaccess.py`.
 - `chester/ui/settings.py` (chester-ui, Phase UI.5) — der Einstellungsdialog, den das
   Dashboard hatte: `chester.json` als Text; geprüft (JSON-Objekt mit `model.model`, sonst
   baut kein Gateway einen Agenten), vorher nach `chester.json.bak-ui` gesichert, atomar

@@ -258,21 +258,23 @@ def _building_footprint(bldg: ET.Element):  # noqa: C901
 
 
 def _building_record(bldg: ET.Element) -> dict | None:
-    """One building → {geometry, measured_height, street, housenumber, gml_id}."""
+    """One building → {geometry, measured_height, function, street, housenumber, gml_id}."""
     geom = _building_footprint(bldg)
     if geom is None:
         return None
     heights = [float(e.text) for e in bldg.iter()
                if _local(e.tag) == "measuredHeight" and e.text and e.text.strip()]
-    street = next((e.text.strip() for e in bldg.iter()
-                   if _local(e.tag) == "ThoroughfareName" and e.text), None)
-    num = next((e.text.strip() for e in bldg.iter()
-                if _local(e.tag) == "ThoroughfareNumber" and e.text), None)
+    first = {tag: next((e.text.strip() for e in bldg.iter() if _local(e.tag) == tag and e.text),
+                       None) for tag in ("function", "ThoroughfareName", "ThoroughfareNumber")}
+    street, num = first["ThoroughfareName"], first["ThoroughfareNumber"]
     gml_id = next((v for k, v in bldg.attrib.items() if k.endswith("}id") or k == "id"),
                   None)
     return {
         "geometry": geom,
         "measured_height": max(heights) if heights else None,
+        # bldg:function is ALKIS's Gebäudefunktion: 31001 (AX_Gebaeude) + code, 31001_1000 =
+        # Wohngebäude (2026-11-17: asked for, and dropped here until then)
+        "function": first["function"],
         "street": street,
         "housenumber": num,
         "gml_id": gml_id,
@@ -282,7 +284,8 @@ def _building_record(bldg: ET.Element) -> dict | None:
 def parse_citygml(path: str, epsg: int = 25832):
     """Stream a CityGML LoD2 tile into a GeoDataFrame (one row per building).
 
-    Columns: ``measured_height`` (m), ``street``, ``housenumber``, ``gml_id``,
+    Columns: ``measured_height`` (m), ``function`` (ALKIS Gebäudefunktion, e.g.
+    ``31001_1000``), ``street``, ``housenumber``, ``gml_id``,
     ``geometry`` (footprint MultiPolygon in EPSG:``epsg``). Namespace-agnostic
     (matches local tag names), so it reads any state's AdV-standard LoD2.
     """
@@ -298,12 +301,8 @@ def parse_citygml(path: str, epsg: int = 25832):
                 records.append(rec)
         finally:
             elem.clear()
-    if not records:
-        return gpd.GeoDataFrame(
-            columns=["measured_height", "street", "housenumber", "gml_id", "geometry"],
-            geometry="geometry", crs=f"EPSG:{epsg}",
-        )
-    return gpd.GeoDataFrame(records, geometry="geometry", crs=f"EPSG:{epsg}")
+    columns = ["measured_height", "function", "street", "housenumber", "gml_id", "geometry"]
+    return gpd.GeoDataFrame(records, columns=columns, geometry="geometry", crs=f"EPSG:{epsg}")
 
 
 # ── fetch orchestration ──────────────────────────────────────────────────────
