@@ -83,8 +83,9 @@
 
   // `/verbose` is the UI's own switch: the gateway session is always verbose (the plan needs
   // it), so forwarding `/verbose off` would only cost the plan. Shown: arguments, results,
-  // thinking, cost — kept per viewer.
-  let details = $state((() => { try { return localStorage.getItem('chester-details') === 'on' } catch { return false } })())
+  // thinking, cost — kept per viewer. On by default since 2026-11-17: the details are what
+  // a GIS-competent reader checks first; only an explicit `/verbose off` hides them.
+  let details = $state((() => { try { return localStorage.getItem('chester-details') !== 'off' } catch { return true } })())
   function verbose(arg: string) {
     details = arg === 'on' ? true : arg === 'off' ? false : !details
     try { localStorage.setItem('chester-details', details ? 'on' : 'off') } catch { /* not kept */ }

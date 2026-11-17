@@ -54,7 +54,8 @@ arbeitet, mit Uhr und dem aktuellen Schritt, dazu der **Plan** des Agenten, die 
 mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die Liste neu und zeigt die
 neue Karte oder, ohne Karte, die Ergebnisse des letzten Schritts.
 
-`/verbose` im Chat schaltet **Details** ein oder aus (`/verbose on|off` gezielt): zu jedem
+**Details** sind von Anfang an eingeschaltet; `/verbose` im Chat schaltet sie aus und wieder
+ein (`/verbose on|off` gezielt): zu jedem
 Lauf die Werkzeugaufrufe mit Argumenten und Ergebnis zum Aufklappen, das Denken des Modells
 und was der Lauf gekostet hat (Dauer, Tokens, Modellaufrufe). Die Oberfläche wertet den
 Befehl selbst aus; der Browser merkt sich die Einstellung.
