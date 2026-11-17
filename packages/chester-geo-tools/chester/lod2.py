@@ -147,7 +147,7 @@ def _mv_tiles(bbox_wgs84: list[float]) -> list[tuple[str, str]]:
 BUNDESLAENDER: dict[str, StateSource] = {
     "BY": StateSource(
         "BY", "Bayern", 25832,
-        "3D-Gebäudemodell LoD2 © Bayerische Vermessungsverwaltung (DL-DE→BY 2.0)",
+        "3D-Gebäudemodell LoD2 © Bayerische Vermessungsverwaltung (CC BY 4.0)",
         "open", "https://geodaten.bayern.de",
         resolver=_bayern_tiles,
         mirrors=("https://download1.bayernwolke.de", "https://download2.bayernwolke.de"),

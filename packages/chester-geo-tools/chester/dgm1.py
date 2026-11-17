@@ -123,7 +123,7 @@ def _mv_tiles(bbox, _cache):
 SOURCES: dict[str, Dgm1Source] = {
     "BY": Dgm1Source(
         "BY", "Bayern",
-        "DGM1 © Bayerische Vermessungsverwaltung (DL-DE→BY 2.0)",
+        "DGM1 © Bayerische Vermessungsverwaltung (CC BY 4.0)",
         resolver=_bayern_tiles,
         mirrors=("https://download1.bayernwolke.de", "https://download2.bayernwolke.de"),
     ),
