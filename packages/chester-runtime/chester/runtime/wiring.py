@@ -35,6 +35,7 @@ from chester.runtime.promptcache import PromptCacheCapability
 from chester.runtime.relationlog import RelationLogCapability
 from chester.runtime.runlog import RunLogCapability
 from chester.runtime.skillguide import GeoSkillGuideCapability
+from chester.runtime.spill import SpillReadCapability, pageable
 from chester.runtime.usagelog import ToolUsageCapability
 from chester.runtime.webaccess import WebAccessCapability
 
@@ -120,8 +121,11 @@ def base_capabilities(workspace_dir: str = WORKSPACE_DIR, *, config_name: str = 
         # (offset/limit/pattern). Measured 2026-09-05: one `print(geom.asWkt())` of a
         # Landkreis boundary is 451,593 characters ≈ 113k tokens, and two of them
         # ended a 29-minute run at the context limit. Applies to **all** tools, not
-        # just `qgis_python`.
-        ToolOutputLimits(store=LocalFileStore(base_dir=Path(workspace_dir) / "overflow")),
+        # just `qgis_python`. Spilled line by line and read back in bounded pieces: the
+        # library defaults (one line, 50,000 characters) overflowed a 64k context (spill.py).
+        ToolOutputLimits(store=LocalFileStore(base_dir=Path(workspace_dir) / "overflow"),
+                         serializer=pageable),
+        SpillReadCapability(),
     ]
 
 

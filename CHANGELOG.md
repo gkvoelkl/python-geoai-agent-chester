@@ -39,6 +39,11 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ### Behoben
 
+- **Ein langer Lauf endete mit einem Fehler, nachdem er ausgelagerte Webseiten durchsucht
+  hatte.** Große Werkzeugergebnisse wurden als eine einzige Zeile gespeichert; eine Suche darin
+  brachte die ganze Seite zurück (bis 50 000 Zeichen) und füllte das Kontextfenster des lokalen
+  Modells. Jetzt wird zeilenweise gespeichert und ein Lesezugriff auf 12 000 Zeichen begrenzt
+  (`chester/runtime/spill.py`).
 - **Eine Websuche ohne Treffer beendete den ganzen Lauf.** Der DuckDuckGo-Client wirft bei null
   Treffern eine Ausnahme, und statt einer Antwort stand nur `No results found.` im Chat
   (gemessen mit einer Frage zum ALKIS-Gebäudefeld). Fehler von `duckduckgo_search` und

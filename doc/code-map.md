@@ -86,14 +86,14 @@ legte seinen Cache so unter `packages/chester-mcp/` an, bis es auf die Suche nac
 > **Zwei Zählweisen, nicht verwechseln.** Das Bild zählt die Fähigkeiten, die zur
 > Laufzeit im Prompt stehen — dort zählen SelmaKits eigene Beiträge (`Planning`,
 > `ToolOutputLimits`, die Web-Instruktion) mit, die drei QGIS-Fähigkeiten dagegen nur,
-> wenn QGIS da ist: **25 / 85 ohne QGIS, 28 / 95 mit**. Die Tabelle unten zählt
-> Chesters eigene Capability-*Klassen*: **25**, unabhängig von QGIS. Dass beide
-> Zahlen im QGIS-losen Fall 25 ergeben, ist Zufall und nicht dieselbe Menge.
+> wenn QGIS da ist: **26 / 85 ohne QGIS, 29 / 95 mit**. Die Tabelle unten zählt
+> Chesters eigene Capability-*Klassen*: **27**, unabhängig von QGIS. Die beiden
+> Zahlen sind nicht dieselbe Menge.
 > **Diese Stelle ist die eine Quelle der Zählung**; andere Abschnitte verweisen
 > hierher, statt eine eigene Zahl zu führen. `tests/test_doc_counts.py` gleicht sie
 > (und die MCP-Zahl in `usage.md`) gegen `geo_capabilities()` ab — Stand 2026-10-05.
 
-## Die 26 Capabilities auf einen Blick
+## Die 27 Capabilities auf einen Blick
 
 Jede erbt von `AbstractCapability` und hat `get_instructions()` (erzwungen durch
 `tests/test_structure.py`). Die sechs ältesten stammen aus Phase 1/2 und bilden den
@@ -111,6 +111,7 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
 | `NoneArgGuardCapability` | `runtime.argguard` | *keine* — macht aus der Zeichenkette `"None"`/`"null"` in einem Parameter, der null zulässt, ein echtes None, vor der Validierung und für jedes Werkzeug, auch innerhalb von `run_code`. Anlass: Nemotron schrieb `render_map(column="None")` |
 | `CancelCapability` | `runtime.cancel` | *keine* — beendet einen laufenden Lauf, wenn die Oberfläche es verlangt (Abbruchmarke unter `.chester/cancel/`), auch mitten in einem Modellaufruf (Phase UI.5) |
 | `WebAccessCapability` | `runtime.webaccess` | *keine eigenen* — die Anweisung zu `duckduckgo_search`/`web_fetch` (aus SelmaKit); ein Fehler dieser beiden kommt als `ok: false` zurück, statt den Lauf zu beenden |
+| `SpillReadCapability` | `runtime.spill` | *keine* — begrenzt, was `read_tool_result` aus einem ausgelagerten Werkzeugergebnis zurückgibt (12 000 Zeichen) |
 | `RelationLogCapability` | `runtime.relationlog` | *keine* — reiner Beobachter: nach jedem Lauf, welche Daten der Prompt genutzt und erzeugt hat und welche Karte welche Daten bündelt (`chester/relations.py`, Phase UI.1) |
 | `PlanGuardCapability` | `runtime.planguard` | *keine* — beantwortet einen unveränderten Plan mit einer Korrektur statt mit „Plan updated"; die mechanische Hälfte dessen, was die Instruktion nur erbittet |
 | `PromptCacheCapability` | `runtime.promptcache` | *keine* — schaltet Anthropics Prompt-Cache ein, und nur dann, wenn `model.model` ein Anthropic-Modell nennt. Ohne das zahlt ein gehosteter Lauf den ~14k-Token-Instruktionsvorspann bei jedem seiner ~20 Schritte |
@@ -1968,6 +1969,18 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Web-Werkzeuge `ok: false` mit Grund zurück; die Anweisung sagt, dann aus eigenem Wissen zu
   antworten und es als solches zu kennzeichnen. Nur die Web-Werkzeuge — ein werfendes
   Geo-Werkzeug ist ein Fehler und bleibt laut. Tests: `tests/test_webaccess.py`.
+- `chester/runtime/spill.py` — **Ausgelagerte Ergebnisse stückweise zurücklesen.**
+  `ToolOutputLimits` lagert eine Rückgabe über 10 000 Zeichen aus; zwei Voreinstellungen der
+  Bibliothek hebelten das auf einem 64k-Modell aus. Gemessen 2026-11-27 (Oberfläche,
+  „Biotonnen in Regensburg"): nach zwanzig Minuten Portal-Suche endete der Lauf mit einem
+  Fehler statt einer Antwort, direkt nach zwei Lesezugriffen mit 41 689 und 33 631 Zeichen —
+  zusätzlich zu ~30k Token Systemprompt. Grund: ohne Serializer wird kompaktes JSON
+  ausgelagert, **eine Zeile**, auch der Text einer Webseite; `read_tool_result(pattern=…)`
+  gibt passende *Zeilen* zurück, also das Ganze, bis 50 000 Zeichen und von jeder Grenze
+  ausgenommen. `pageable` schreibt ein Feld je Zeile, bricht lange Texte an ihren
+  Zeilenumbrüchen und danach hart bei 1 000 Zeichen; `SpillReadCapability` kürzt einen
+  Lesezugriff auf 12 000 Zeichen und sagt, wie es weitergeht. Gegenprobe ohne beides: 50 136
+  Zeichen für eine Suche, mit beidem unter 2 000. Tests: `tests/test_spill.py`.
 - `chester/ui/settings.py` (chester-ui, Phase UI.5) — der Einstellungsdialog, den das
   Dashboard hatte: `chester.json` als Text; geprüft (JSON-Objekt mit `model.model`, sonst
   baut kein Gateway einen Agenten), vorher nach `chester.json.bak-ui` gesichert, atomar
