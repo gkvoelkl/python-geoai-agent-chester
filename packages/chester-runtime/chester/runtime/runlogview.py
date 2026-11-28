@@ -23,7 +23,8 @@ from chester.runtime.runlog import DEFAULT_LOG_DIR, _safe_name
 #: longest silence — one slow model call — stays well under it.
 RUN_GAP_MINUTES = 20
 
-_ARROWS = {"call": "→", "result": "←", "error": "✗", "invalid": "⊘"}
+_ARROWS = {"call": "→", "result": "←", "error": "✗", "invalid": "⊘", "prompt": "❓",
+           "run_error": "⛔"}
 
 
 def log_path(session_key: str, log_dir: str = DEFAULT_LOG_DIR) -> Path:
@@ -43,14 +44,13 @@ def read_records(path: Path) -> list[dict[str, Any]]:
 
 
 def last_run(records: list[dict[str, Any]], gap_minutes: int = RUN_GAP_MINUTES) -> list[dict]:
-    """The records of the most recent run: everything after the last long pause.
+    """The most recent run: from its last ``prompt`` record, or after the last long pause.
 
-    A pause that ends in a tool's *result* or *error* is not a boundary — the call was
-    still running. Without that rule the run of 2026-10-04, hung 2 h 23 min inside one
-    `geo_python_run`, lost everything before the hang.
-    """
-    start = 0
-    for i in range(1, len(records)):
+    A pause ending in a *result* or *error* is no boundary — the call was still running
+    (the run of 2026-10-04 hung 2 h 23 min in one `geo_python_run`)."""
+    prompts = [i for i, r in enumerate(records) if r.get("kind") == "prompt"]
+    start = prompts[-1] if prompts else 0  # logged since 2026-11-28: the exact start
+    for i in range(start + 1, len(records)):
         if records[i].get("kind") in ("result", "error"):
             continue
         try:
@@ -71,7 +71,7 @@ def format_record(r: dict[str, Any]) -> str:
         flag = "  ⚠ REPETITION" if r.get("repeats", 0) > 5 else ""
         return (f"{r.get('t', '')[11:]} 💬 {'':<22}{r.get('chars', 0):>6} Z."
                 f"  {r.get('text', '')[:100]}{flag}")
-    body = r.get("args") or r.get("result") or r.get("error") or ""
+    body = r.get("args") or r.get("result") or r.get("error") or r.get("text") or ""
     secs = f"{r['seconds']:>6.1f}s" if r.get("seconds") is not None else " " * 7
     return (f"{r.get('t', '')[11:]} {_ARROWS.get(str(r.get('kind')), ' ')} "
             f"{r.get('tool', ''):<22}{secs}  {body[:110]}")

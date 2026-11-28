@@ -39,6 +39,13 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ### Behoben
 
+- **`osm_features` weicht auf einen zweiten Overpass-Server aus**, wenn der erste überlastet
+  ist (429/502/503/504). Sind alle belegt, sagt das Werkzeug dem Modell, es in diesem Lauf
+  nicht erneut zu versuchen — vorher wiederholte es sofort und wartete jedes Mal bis zu drei
+  Minuten. Findet Overpass nichts, kommt ein Hinweis auf die Schreibweise der Tags.
+- **Ein gescheiterter Lauf hinterlässt Frage und Abbruchgrund** im Laufprotokoll
+  (`.chester/logs/runs/`, `uv run trace.py`). Bisher gingen beide verloren, weil die
+  Sitzung nur nach einem erfolgreichen Lauf gespeichert wird.
 - **Ein langer Lauf endete mit einem Fehler, nachdem er ausgelagerte Webseiten durchsucht
   hatte.** Große Werkzeugergebnisse wurden als eine einzige Zeile gespeichert; eine Suche darin
   brachte die ganze Seite zurück (bis 50 000 Zeichen) und füllte das Kontextfenster des lokalen

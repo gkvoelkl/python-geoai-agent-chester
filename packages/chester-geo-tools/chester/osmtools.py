@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from chester import provenance
+from chester import overpass, provenance
 from chester.discoveryshared import (
     _OSM_LICENCE,
     _apply_where,
@@ -172,7 +172,7 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
             tags = _stringify_tags(tags)  # osmnx rejects int/float tag values
             clip_report: dict = {}
             if place:
-                gdf = ox.features_from_place(place, tags=tags)
+                gdf = overpass.query(lambda: ox.features_from_place(place, tags=tags))
                 if clip:
                     gdf, clip_report = clip_to_place(gdf, place)
             else:
@@ -180,7 +180,7 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
                 # is bbox.
                 assert bbox is not None
                 w, so, e, no = bbox
-                gdf = ox.features_from_bbox((w, so, e, no), tags=tags)
+                gdf = overpass.query(lambda: ox.features_from_bbox((w, so, e, no), tags=tags))
             if gdf.empty:
                 return {
                     "ok": False,
@@ -225,14 +225,14 @@ def build_tools(workspace: str) -> list[Callable[..., dict]]:
                 crs="EPSG:4326",
                 licence=_OSM_LICENCE,
             )
+        except overpass.OverpassBusy as exc:
+            return {"ok": False, "error": str(exc), "retry": False}
         except Exception as exc:  # noqa: BLE001
-            # osmnx raises InsufficientResponseError instead of returning an
-            # empty frame when Overpass finds nothing, so the hint belongs on
-            # both exits or it fires on neither.
-            return {
-                "ok": False,
-                "error": f"{type(exc).__name__}: {exc}" + _quoted_boolean_hint(tags),
-            }
+            # osmnx raises InsufficientResponseError on no match: hints belong on both exits.
+            none = type(exc).__name__ == "InsufficientResponseError"
+            return {"ok": False, "error": f"{type(exc).__name__}: {exc}{_quoted_boolean_hint(tags)}"
+                    + (" Check the tag spelling on wiki.openstreetmap.org — values are mostly "
+                       "singular (amenity=waste_basket)." if none else "")}
         geom_types = sorted({g.geom_type for g in gdf.geometry if g is not None})
         result = {
             "ok": True,

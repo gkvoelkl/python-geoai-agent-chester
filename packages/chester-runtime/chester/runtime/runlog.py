@@ -1,15 +1,11 @@
 """RunLogCapability — an append-only trace of every tool call, written as it happens.
 
-**No tools, no instructions.** This capability adds nothing to the prompt; it only
-observes. That is the point: it must be free to leave switched on.
+**No tools, no instructions.** It only observes — and must be free to leave switched on.
 
-Why it exists. A run over the dashboard leaves no readable record until it finishes,
-because SelmaKit persists the session at the *end* of a turn. So a long turn is
-opaque while it matters most — "where is it now?" can only be answered from CPU time
-— and a turn that dies (kill, crash, closed browser) leaves nothing at all. That is
-not hypothetical: the dialogue turn of 2026-09-03 switched to the right method after
-a user complaint, ran `grass:r.watershed`, produced a map, hit the request limit and
-vanished. The only account of it was the browser window.
+Why it exists. SelmaKit persists the session at the *end* of a turn, so a long turn is
+opaque while it matters most, and a turn that dies (kill, crash, closed browser) leaves
+nothing. Not hypothetical: the dialogue turn of 2026-09-03 ran `grass:r.watershed`,
+produced a map, hit the request limit and vanished; its only account was the browser.
 
 Why not simply persist the session more often. The session file is the *resume*
 artifact — the next turn loads its message history from it — so it must always be a
@@ -21,13 +17,9 @@ Two different jobs, therefore two files. The session stays a state to resume fro
 this is a log to read. Appending a short line is effectively atomic, there is nothing
 to overwrite, and a half-written last line costs a reader one entry — nothing else.
 
-All five hooks are ``async`` — the base class declares them as coroutines, and a
-synchronous override fails the run with ``object dict can't be used in 'await'
-expression`` at the *first tool result*, i.e. after the log already looks healthy.
-
-They are strict pass-throughs (``before`` returns its ``args``, ``after`` its
-``result``), and every write is wrapped: an observer that can break the run it
-observes is worse than no observer.
+Every hook is ``async`` (a synchronous one fails the run at the *first tool result*:
+``object dict can't be used in 'await' expression``) and a strict pass-through, and every
+write is wrapped: an observer that can break the run it observes is worse than none.
 """
 
 from __future__ import annotations
@@ -81,14 +73,8 @@ class RunLogCapability(AbstractCapability[Any]):
     _started: dict[str, float] = field(default_factory=dict, repr=False)
 
     def get_instructions(self):
-        """Nothing — and that is the design, not an omission.
-
-        Every capability must answer this (the contract is enforced by
-        `test_every_capability_implements_the_contract`), because one that offers
-        tools must explain them. This one offers none: it observes the run and the
-        model has no business knowing it is watched. Telling it would cost prompt
-        tokens and invite it to write *for* the log.
-        """
+        """Nothing, by design: it observes the run, and a model told it is watched pays
+        prompt tokens for it and starts writing *for* the log."""
         return None
 
     # ── writing ─────────────────────────────────────────────────────────
@@ -111,6 +97,22 @@ class RunLogCapability(AbstractCapability[Any]):
             pass
 
     # ── hooks ───────────────────────────────────────────────────────────
+
+    async def before_run(self, ctx: RunContext[Any]) -> None:
+        """Record the question; :meth:`on_run_error` records why a run failed (2026-11-28:
+        a run died after 21 min and neither survived — the session is saved only on success)."""
+        prompt = ctx.prompt if isinstance(ctx.prompt, str) else " ".join(
+            p for p in (ctx.prompt or []) if isinstance(p, str))
+        self._write(ctx.deps, {"kind": "prompt", "text": _short(prompt)})
+
+    async def on_run_error(self, ctx: RunContext[Any], *, error: BaseException):
+        """Write why the run ended, then re-raise — observing, never deciding."""
+        usage = getattr(ctx, "usage", None)
+        self._write(ctx.deps, {"kind": "run_error", "error": _short(f"{type(error).__name__}: "
+                                                                    f"{error}"),
+                               "requests": getattr(usage, "requests", None),
+                               "input_tokens": getattr(usage, "input_tokens", None)})
+        raise error
 
     async def after_model_request(self, ctx: RunContext[Any], *, request_context, response):
         """Record what the model *said*, not only what it called.

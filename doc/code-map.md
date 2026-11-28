@@ -1113,6 +1113,17 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   in denselben Zweig wie ein absoluter Pfad, festgehalten in
   `test_a_write_can_never_leave_the_workspace` (gegengeprüft: ohne die Korrektur
   fällt er).
+- `chester/overpass.py` — **Overpass mit Ausweichserver.** osmnx kennt einen Server und
+  wirft, wenn er überlastet ist. Gemessen 2026-11-27: overpass-api.de antwortete dreimal
+  „502 … at capacity", das Modell versuchte es jeweils sofort neu, zwölf Minuten gingen in
+  OSM. `query(call)` ruft erst den eingestellten Server, bei 429/502/503/504 die `MIRRORS`
+  der Reihe nach; eine abgelehnte Abfrage (400) geht nicht an die Spiegel. Sind alle
+  belegt, gibt `osm_features` `ok: false, retry: false` mit der Anweisung zurück, es in
+  diesem Lauf nicht wieder zu versuchen. Spiegel am 28.11. über osmnx geprüft:
+  overpass-api.de 70 s, maps.mail.ru 216 s; overpass.private.coffee und overpass.kumi.systems
+  liefen in die Zeitüberschreitung und fehlen deshalb. Findet Overpass nichts, rät
+  `osm_features` jetzt auch zur Schreibweise der Tags (`amenity=waste_basket`, nicht
+  `waste_baskets` — der Fehler vom 27.11.). Tests: `tests/test_overpass.py`.
 - `chester/osmclip.py` — schneidet einen OSM-Download auf die Grenze zu, für die er
   angefordert wurde (rein, netzfrei testbar). `osmnx.features_from_place` liefert
   alles, was das Gebiet **berührt**, mit ungeschnittener Geometrie: Ein Wald, der in
@@ -1928,11 +1939,16 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   the log already looks healthy), and `on_tool_execute_error` **must re-raise** —
   its contract is *"return any value to suppress the error and use it as the tool
   result"*, so a `return None` would silently swallow every tool failure.
+  Seit 2026-11-28 steht am Anfang jedes Laufs die **Frage** (`kind: prompt`) und am Ende
+  eines gescheiterten der **Abbruchgrund** (`kind: run_error`, mit Modellaufrufen und
+  Eingabe-Tokens). Anlass: Ein Lauf vom 27.11. endete nach 21 Minuten mit einem Fehler, und
+  weder Frage noch Fehlertext blieben erhalten — die Sitzung wird nur nach Erfolg
+  gespeichert. Tests: `tests/test_runlog_run.py`.
 - `chester/runtime/runlogview.py` — liest das Laufprotokoll **nachträglich**. Ein Lauf, der
   vor seinem Ergebnis endet (Zeitdeckel, Absturz, leeres API-Guthaben), hinterlässt keine
   Sitzung — `trace.py <key>` zeigt dann den letzten Lauf aus `.chester/logs/runs/` (Grenze:
-  eine Pause über 20 min, außer sie endet in einem Ergebnis — ein hängender Aufruf ist
-  derselbe Lauf). Teilt die Zeilenform mit `trace.py live`. Tests:
+  sein `prompt`-Eintrag, in älteren Protokollen eine Pause über 20 min, außer sie endet in
+  einem Ergebnis — ein hängender Aufruf ist derselbe Lauf). Teilt die Zeilenform mit `trace.py live`. Tests:
   `tests/test_runlogview.py`.
 - `chester/runtime/argguard.py` — `NoneArgGuardCapability` (Phase WB.2): ein Modell, das
   einen optionalen Parameter nicht setzen will, schreibt manchmal die *Zeichenkette*
