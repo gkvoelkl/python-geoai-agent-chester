@@ -85,14 +85,18 @@
   // it), so forwarding `/verbose off` would only cost the plan. Shown: arguments, results,
   // thinking, cost — kept per viewer. On by default since 2026-11-17: the details are what
   // a GIS-competent reader checks first; only an explicit `/verbose off` hides them.
-  let details = $state((() => { try { return localStorage.getItem('chester-details') !== 'off' } catch { return true } })())
+  // A bare `/verbose` only reports, as in SelmaKit. It used to toggle — and since the
+  // details start on, it switched them off and the browser kept that (2026-12-05). The new
+  // key drops such a stuck 'off'.
+  const KEY = 'chester-details-v2'
+  let details = $state((() => { try { return localStorage.getItem(KEY) !== 'off' } catch { return true } })())
   function verbose(arg: string) {
-    details = arg === 'on' ? true : arg === 'off' ? false : !details
-    try { localStorage.setItem('chester-details', details ? 'on' : 'off') } catch { /* not kept */ }
+    if (arg === 'on' || arg === 'off') details = arg === 'on'
+    try { localStorage.setItem(KEY, details ? 'on' : 'off') } catch { /* not kept */ }
     turns.push({ prompt: `/verbose ${arg}`.trim(), answer: '', steps: [], error: '', busy: false,
                  started: new Date().toISOString(), plan: [], agent, thinking: '', metrics: null,
-                 note: details ? 'Details an: Werkzeuge mit Argumenten und Ergebnis, Denken, Kosten.'
-                               : 'Details aus.' })
+                 note: (details ? 'Details an: Werkzeuge mit Argumenten und Ergebnis, Denken, Kosten.'
+                                : 'Details aus.') + (arg ? '' : ' Schalten mit /verbose on oder /verbose off.') })
     scrollDown()
   }
 

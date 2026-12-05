@@ -11,7 +11,7 @@
   import ProgramPanel from './ProgramPanel.svelte'
   import { selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
 
-  const W = 190, H = 46
+  const W = 220, H = 52
   const COLOURS = { prompt: '#ca8a04', input: '#0ea5e9', output: '#0d9488', map: '#8b5cf6', none: '#9ca3af' }
 
   type Kind = keyof typeof COLOURS
@@ -73,11 +73,11 @@
                // handles looped every left-right edge around its boxes (2026-11-15).
                sourcePosition: across ? Position.Right : Position.Bottom,
                targetPosition: across ? Position.Left : Position.Top,
-               style: `width:${W}px; border-left: 4px solid ${COLOURS[kind]}; font-size: 11px; text-align: left`,
+               style: `width:${W}px; border-left: 4px solid ${COLOURS[kind]}; font-size: 13px; text-align: left`,
                class: 'chester-node', draggable: true, connectable: false }
     })
     const edges: Edge[] = links.map(([source, target, tool], i) => ({
-      id: `e${i}`, source, target, label: tool || undefined, labelStyle: 'font-size: 9px',
+      id: `e${i}`, source, target, label: tool || undefined, labelStyle: 'font-size: 11px',
       animated: false, selectable: false }))
     return { nodes, edges }
   })

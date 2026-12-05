@@ -6,10 +6,11 @@ frontend is built into ``frontend/dist`` and **checked in**, so running Chester'
 
 Routes: ``/api/inventory`` (the one list), ``/api/geojson?key=…``, ``/api/table?key=…``,
 ``/api/raster?key=…`` (builds the display copy, ``chester.ui.rasters``) and
-``/api/tiles/{z}/{x}/{y}.png?key=…``, ``/api/city`` and ``/api/city/{name}`` (LoD2 shells
-for the 3D tab, ``chester.ui.city3d``), ``/api/agents`` and ``POST /api/chat`` (UI.3,
-``chester.ui.chat``), ``GET/PUT /api/settings`` (``chester.ui.settings``); everything else
-is the frontend. Started by ``ui.py`` at the repository root.
+``/api/tiles/{z}/{x}/{y}.png?key=…``, ``/api/download?key=…`` (the file itself),
+``/api/city`` and ``/api/city/{name}`` (LoD2 shells for the 3D tab, ``chester.ui.city3d``),
+``/api/agents`` and ``POST /api/chat`` (UI.3, ``chester.ui.chat``), ``GET/PUT
+/api/settings`` (``chester.ui.settings``); everything else is the frontend. Started by
+``ui.py`` at the repository root.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -66,6 +67,7 @@ def create_app(workspace: str) -> FastAPI:
     app = FastAPI(title="Chester UI", docs_url="/api/docs", openapi_url="/api/openapi.json")
     _data_routes(app, workspace)
     _city_routes(app, workspace)
+    _file_routes(app, workspace)
     _chat_routes(app)
     _settings_routes(app)
     _mount_frontend(app)
@@ -105,6 +107,16 @@ def _chat_routes(app: FastAPI) -> None:
         return StreamingResponse(chat.stream(incoming.agent, incoming.text),
                                  media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def _file_routes(app: FastAPI, workspace: str) -> None:
+    @app.get("/api/download")
+    def download(key: str = Query(...)) -> Response:
+        body, name = _http(data.download, workspace, key)
+        if isinstance(body, Path):
+            return FileResponse(body, filename=name)
+        return Response(body, media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 def _city_routes(app: FastAPI, workspace: str) -> None:

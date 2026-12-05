@@ -104,6 +104,9 @@ async function get<T>(path: string, params: Record<string, string> = {}): Promis
   return res.json() as Promise<T>
 }
 
+/** The dataset's file as it lies in the cache (a shapefile as a zip). */
+export const downloadUrl = (key: string) => `/api/download?key=${encodeURIComponent(key)}`
+
 export const api = {
   inventory: () => get<Inventory>('/api/inventory'),
   geojson: (key: string) => get<FeatureCollection>('/api/geojson', { key }),

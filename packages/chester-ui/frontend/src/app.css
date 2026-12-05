@@ -36,6 +36,12 @@ body,
   margin: 0;
 }
 
+/* 18 px instead of the browser's 16 (2026-12-05: "Schrift etwas größer"). Every size in
+   the UI is in rem, so text and spacing grow together; the graph has its own px sizes. */
+html {
+  font-size: 112.5%;
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);

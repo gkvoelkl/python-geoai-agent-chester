@@ -191,11 +191,14 @@ def test_verbose_is_the_uis_own_switch(ui_url, browser):
     page.goto(ui_url)
     box = page.locator("textarea")
     box.click()
-    box.type("/verbose")  # on by default, so the bare command switches them off
+    box.type("/verbose")  # on by default; the bare command only reports, never toggles
+    box.press("Enter")
+    page.wait_for_selector("text=Details an")
+    box.type("/verbose off")
     box.press("Enter")
     page.wait_for_selector("text=Details aus.")
     box.type("/verbose on")
     box.press("Enter")
-    page.wait_for_selector("text=Details an")
+    page.wait_for_selector("text=Details an: Werkzeuge >> nth=1")
     assert sent == []  # nothing went to the gateway
     page.close()

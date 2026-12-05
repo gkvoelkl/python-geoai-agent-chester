@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { downloadUrl } from './api'
   import { datasetByKey, mapById, shownKeys, ui } from './state.svelte'
 
   const dataset = $derived(ui.selection?.kind === 'dataset' ? datasetByKey(ui.selection.key) : undefined)
@@ -31,6 +32,7 @@
       <span>{size(dataset.size_bytes)}</span>
       {#if dataset.licence}<span>{dataset.licence}</span>{/if}
       <span>läuft ab {dataset.expires}</span>
+      <a class="text-accent hover:underline" href={downloadUrl(dataset.dataset)} download>Herunterladen</a>
     {:else if mapEntry}
       <span class="chip map">Karte</span><span>{mapEntry.datasets.length} Layer</span>
       {#if mapEntry.layers_inferred}

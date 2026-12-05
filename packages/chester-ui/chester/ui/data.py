@@ -160,3 +160,29 @@ def classes(workspace: str, key: str, column: str, scheme: str = "NaturalBreaks"
         scheme, result = "Quantiles", mapclassify.Quantiles(values, k=k)
     return {"column": column, "scheme": scheme, "min": float(values.min()),
             "bins": [float(b) for b in result.bins]}
+
+
+#: A shapefile is several files; the download bundles every one sharing the stem.
+SHAPEFILE_PARTS = (".shp", ".shx", ".dbf", ".prj", ".cpg", ".qix", ".sbn", ".sbx", ".shp.xml")
+
+
+def download(workspace: str, key: str) -> tuple[Path | bytes, str]:
+    """The file behind ``key`` to download: ``(path or zip bytes, file name)`` (2026-12-05).
+
+    Only cache datasets (``_row`` refuses anything else). A single-file format goes out as
+    it lies in the cache — a GeoPackage with all its layers. A shapefile is a zip of its
+    parts plus the provenance sidecar, since ``.shp`` alone opens nowhere.
+    """
+    path = Path(_abs(workspace, _row(workspace, key)["path"]))
+    if path.suffix.lower() != ".shp":
+        return path, path.name
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for part in [*(path.with_suffix(s) for s in SHAPEFILE_PARTS),
+                     path.with_name(path.name + ".meta.json")]:
+            if part.is_file():
+                bundle.write(part, part.name)
+    return buffer.getvalue(), f"{path.stem}.zip"

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Dataset } from './api'
+  import { downloadUrl } from './api'
   import { promptKeys, promptsNewestFirst, selectDataset, selectMap, selectPrompt, ui } from './state.svelte'
 
   const groups = [
@@ -82,11 +83,15 @@
       {#if items.length}
         <h2 class="section">{g.title} <span class="hint">{g.hint}</span></h2>
         {#each items as d (d.dataset)}
-          <button class="item" class:active={isSelected(d.dataset)} onclick={() => selectDataset(d.dataset)}>
-            <span class="dot {d.role === 'input' ? 'bg-sky-500' : d.role === 'output' ? 'bg-accent' : 'bg-faint'}"></span>
-            <span class="truncate">{d.name}</span>
-            <span class="meta">{count(d)}</span>
-          </button>
+          <div class="dsrow">
+            <button class="item" class:active={isSelected(d.dataset)} onclick={() => selectDataset(d.dataset)}>
+              <span class="dot {d.role === 'input' ? 'bg-sky-500' : d.role === 'output' ? 'bg-accent' : 'bg-faint'}"></span>
+              <span class="truncate">{d.name}</span>
+              <span class="meta">{count(d)}</span>
+            </button>
+            <a class="download" href={downloadUrl(d.dataset)} download title="Herunterladen"
+               aria-label="{d.name} herunterladen">⤓</a>
+          </div>
         {/each}
       {/if}
     {/each}
@@ -99,6 +104,13 @@
 </aside>
 
 <style>
+  /* Download beside each dataset (2026-12-05): shown on hover, so the list stays calm. */
+  .dsrow { position: relative; }
+  .download { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);
+              display: none; padding: 0.1rem 0.45rem; border-radius: 0.375rem;
+              background: var(--color-panel); color: var(--color-muted); font-size: 1rem; }
+  .dsrow:hover .download, .download:focus-visible { display: block; }
+  .download:hover { color: var(--color-ink); background: var(--color-hover); }
   .tab { border-radius: 0.375rem; padding: 0.2rem 0.6rem; color: var(--color-muted); }
   .tab.on { background: var(--color-selected); color: var(--color-ink); }
   .prompt { display: flex; width: 100%; flex-direction: column; border-radius: 0.375rem;

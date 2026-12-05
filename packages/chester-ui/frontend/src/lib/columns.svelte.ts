@@ -3,7 +3,7 @@
 // localStorage per viewer; a double click on a border restores the default.
 
 const KEY = 'chester-columns'
-const DEFAULT = { list: 304, chat: 480 }
+const DEFAULT = { list: 340, chat: 480 }
 const MIN = { list: 200, chat: 320, views: 360 }
 
 function stored(): typeof DEFAULT {
