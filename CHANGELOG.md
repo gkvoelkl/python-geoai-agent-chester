@@ -9,8 +9,21 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-05
+
+Ein Minor-Schritt für **Chesters eigene Oberfläche** (Paket `chester-ui`): `./start.sh`
+öffnet sie statt des SelmaKit-Dashboards. Sie zeigt, was im Cache liegt und wie es
+entstanden ist — Daten, Prompts, Karten, ihre Beziehungen als Graph, Gebäude als
+LoD2-Schalen in 3D —, mit dem Chat in der Mitte. Dazu mehrere Fehler, die lange Läufe
+abbrechen ließen (Websuche ohne Treffer, überlaufendes Kontextfenster, überlastetes
+Overpass), und ein Laufprotokoll, das auch einen gescheiterten Lauf nachvollziehbar macht.
+
 ### Neu
 
+- **Oberfläche: Daten herunterladen.** Jeder Datensatz der linken Spalte lässt sich als Datei
+  holen (⤓ in der Zeile, „Herunterladen" in den Details); ein Shapefile kommt als ZIP mit allen
+  Teilen. Dazu: Schrift etwas größer, und ein bloßes `/verbose` zeigt nur noch den Zustand,
+  statt die Details auszuschalten.
 - **`fetch_lod2` liefert die Gebäudefunktion** als Spalte `function`: den ALKIS-Code aus
   `bldg:function`, z. B. `31001_1000` für Wohngebäude. Bisher wurde er beim Lesen der
   Kacheln verworfen.
@@ -69,6 +82,11 @@ Chester ist ein **Forschungsvehikel**, kein Produkt — „experimentell" ist ke
 
 ### Geändert
 
+- **Bayern: Lizenz von LoD2 und DGM1 ist CC BY 4.0**, wie das Open-Data-Portal der
+  Vermessungsverwaltung sie heute nennt — vorher stand DL-DE→BY 2.0 in der Herkunftsdatei.
+  Bereits zwischengespeicherte Daten tragen den alten Text, bis sie neu geholt werden.
+- **`osm_features`: `place=` ist der erste Weg für benannte Gebiete** — vorher kostete der
+  Umweg über die Bounding Box in jedem OSM-Lauf eine Runde.
 - **`zonal_stats` gibt die Werte je Zone zurück** (`values`: Zone, Wert, Abdeckung;
   höchstens 50, die Zone heißt wie in den Daten) — nicht nur den Pfad der Datei. Ein
   Chester-Code-Lauf hing zuvor eine Viertelstunde daran, die Mittelwerte je Stadtbezirk

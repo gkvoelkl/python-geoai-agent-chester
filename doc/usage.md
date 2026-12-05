@@ -7,10 +7,12 @@
 
 ## Sub-Agents, Verbose & Slash-Befehle
 
-Im Dashboard gibt es weitere Slash-Befehle (laufen vor dem LLM): `/qgis` (letzte Karte
-in QGIS zeigen), `/testprompt <id>` (einen Benchmark-Prompt in-chat ausführen), `/eval`
-(Eval-Historie), `/verbose on` (Tool-Aufrufe/Timing/Reasoning ins Dashboard streamen)
-sowie SelmaKits `/model`, `/think` u. a. Sind **Sub-Agents** in der Config aktiviert
+Im Chat der Oberfläche (und im SelmaKit-Dashboard) gibt es weitere Slash-Befehle (laufen
+vor dem LLM): `/qgis` (letzte Karte in QGIS zeigen), `/testprompt <id>` (einen
+Benchmark-Prompt im Chat ausführen), `/eval` (Eval-Historie) sowie SelmaKits `/model`,
+`/think` u. a. `/verbose` wertet die Oberfläche selbst aus: Ihre Details (Werkzeugaufrufe,
+Denken, Kosten) sind von Anfang an an, `/verbose off` blendet sie aus
+([`oberflaeche.md`](./oberflaeche.md)); im Dashboard schaltet `/verbose on` sie ein. Sind **Sub-Agents** in der Config aktiviert
 (`subagents`-Block), delegiert der Hauptagent in sich abgeschlossene Web-Recherche über
 ein `delegate_task`-Tool an isolierte Worker (mitgeliefert: `data-scout` = offene
 Geodatenquellen finden, `researcher` = allgemeine Recherche) — das hält den
@@ -28,8 +30,8 @@ uv run data.py --filter ahr    # nach Name/CRS/Art einschränken
 uv run data.py --prune         # abgelaufene Datensätze löschen und berichten
 ```
 
-Im Dashboard ist dasselbe als **Slash-Befehle** verfügbar (laufen vor dem LLM, kein
-Agent-Turn):
+Im Chat der Oberfläche (und im Dashboard) ist dasselbe als **Slash-Befehle** verfügbar
+(laufen vor dem LLM, kein Agent-Turn):
 
 - `/geocache [filter]` — das Inventar; `/geocache prune [--dry-run]`;
   `/geocache rm <dataset>` oder `/geocache rm all [--dry-run]`, um den ganzen Cache
@@ -194,7 +196,8 @@ uv run streamlit run test_app.py     # Test-Bench: Ausführen · Bearbeiten/Neu 
 
 Die Bench streamt den Tool-Austausch live mit, zeigt die erzeugte Karte eingebettet und
 lässt Tests im Browser anlegen und ändern. Sie belegt Port `:8501` — also nicht parallel
-zum Dashboard starten.
+zum SelmaKit-Dashboard (`./start.sh --dashboard`) starten; die eigene Oberfläche (`:8800`)
+stört sie nicht.
 
 ## Chesters Werkzeuge in einem fremden Client (MCP)
 
@@ -309,7 +312,8 @@ selbst keine Geodaten anfasst. Er läuft **neben** dem Agenten, mit eigenen Port
 
 ```
 uv run ask_team.py "Projiziere … nach EPSG:25832"   # eine Frage, eine Antwort
-./start_team.sh                                     # Team-Gateway :8100 + Dashboard :8601
+./start.sh --team                                   # Team-Gateway :8100 + Oberfläche :8800
+./start_team.sh                                     # Team-Gateway :8100 + SelmaKit-Dashboard :8601
 ./test_team.sh                                      # Test-Bench gegen das Team, :8602
 ```
 

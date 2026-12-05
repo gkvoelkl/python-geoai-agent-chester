@@ -2,7 +2,7 @@
 
 Chesters eigene Weboberfläche zeigt, **was im Cache liegt und wie es entstanden ist**: die
 Daten, die Prompts, die sie geholt oder berechnet haben, die Karten, die mehrere Daten
-bündeln — als Karte, als Tabelle und als Graph. Rechts daneben chattest du mit Chester.
+bündeln — als Karte, in 3D, als Tabelle und als Graph. In der Mitte chattest du mit Chester.
 
 ```bash
 ./start.sh               # Chester + Oberfläche, öffnet http://127.0.0.1:8800
@@ -15,7 +15,7 @@ uv run ui.py --open      # nur die Oberfläche — zum Ansehen braucht sie kein 
 Läuft ein Backend oder die Oberfläche schon, nutzt `start.sh` sie mit, statt abzubrechen. Die Oberfläche hört nur auf
 `127.0.0.1`; sie ist für den eigenen Rechner gedacht.
 
-![Die Oberfläche: Daten links, der Chat in der Mitte, rechts Karte, Tabelle und Zusammenhang als Reiter](img/oberflaeche.png)
+![Die Oberfläche: Daten links, der Chat in der Mitte, rechts die Karte der öffentlichen Stellplätze in Regensburg mit Legende](img/oberflaeche.png)
 
 ## Das Modell dahinter
 
@@ -42,7 +42,9 @@ dazwischen lassen sich mit der Maus ziehen, ein Doppelklick stellt die Ausgangsb
 wieder her. Der Browser merkt sich die Breiten.
 
 **Links** die eine Liste: Karten, Input, Output und Daten ohne Prompt (eigene Daten, Läufe
-von vor der Aufzeichnung), mit Filter. Der Reiter **Prompts** zeigt die bisherigen Fragen;
+von vor der Aufzeichnung), mit Filter. Jeder Datensatz lässt sich **herunterladen**: ⤓ beim
+Überfahren der Zeile oder „Herunterladen" in den Details — so, wie er im Cache liegt, ein
+Shapefile als ZIP mit allen Teilen. Der Reiter **Prompts** zeigt die bisherigen Fragen;
 ein Klick zeigt alle Daten eines Prompts.
 
 **In der Mitte** der Chat. Oben wählst du Chester, Chester-Team oder Chester-Code; ein
@@ -54,8 +56,8 @@ arbeitet, mit Uhr und dem aktuellen Schritt, dazu der **Plan** des Agenten, die 
 mit ✓ oder ✗ und ein Knopf **Abbrechen**. Nach dem Lauf lädt die Liste neu und zeigt die
 neue Karte oder, ohne Karte, die Ergebnisse des letzten Schritts.
 
-**Details** sind von Anfang an eingeschaltet; `/verbose` im Chat schaltet sie aus und wieder
-ein (`/verbose on|off` gezielt): zu jedem
+**Details** sind von Anfang an eingeschaltet; `/verbose off` im Chat schaltet sie aus,
+`/verbose on` wieder ein, ein bloßes `/verbose` zeigt nur den Zustand. Gezeigt werden zu jedem
 Lauf die Werkzeugaufrufe mit Argumenten und Ergebnis zum Aufklappen, das Denken des Modells
 und was der Lauf gekostet hat (Dauer, Tokens, Modellaufrufe). Die Oberfläche wertet den
 Befehl selbst aus; der Browser merkt sich die Einstellung.
@@ -78,15 +80,21 @@ darunter vier Reiter:
   `gml_id`, erscheinen genau deren Schalen. Gebäude ohne Schale werden aus ihrer
   Höhenspalte (`measured_height`, `height`) als Quader hochgezogen, und die Karte sagt, wie
   viele das sind. Ohne Modell und ohne Höhenspalte bleibt alles flach.
+
+  ![Der 3D-Reiter: Gebäude an der Maximilianstraße in Regensburg, LoD2-Schalen mit Dachform neben hochgezogenen Grundrissen; der Hinweis oben nennt beide Zahlen](img/oberflaeche-3d.png)
+
 - *Tabelle* — die Attribute; bei einer Karte mit mehreren Layern ein Reiter je Layer. Eine
   Zeile und ihr Objekt auf der Karte sind verknüpft: Was du in der Tabelle anklickst, ist
   beim Wechsel auf die Karte hervorgehoben, und umgekehrt.
-- *Zusammenhang* — ein Graph von links nach rechts: Input → Prompt → Output → Karte, an den
-  Kanten das Werkzeug, das den Schritt gemacht hat. Ein Klick wählt aus; die Kette bleibt
+- *Zusammenhang* — ein Graph: Input → Prompt → Output → Karte, an den Kanten das Werkzeug,
+  das den Schritt gemacht hat. Ein Klick wählt aus; die Kette bleibt
   hell, der Rest wird blass. Die Richtung (von links nach rechts oder von oben nach unten)
   wählt die Oberfläche so, dass der Graph im Bereich am größten erscheint; jedes Rechteck
   lässt sich mit der Maus verschieben. Stammt der Prompt von Chester-Code, steht sein
   **Programm** daneben.
+
+  ![Der Zusammenhang: der gewählte Prompt mit seinem Input, den beiden Outputs und den Karten hell, alles andere blass](img/oberflaeche-zusammenhang.png)
+
 
 Oben rechts öffnet **Einstellungen** die Konfiguration (`.chester/chester.json`) als Text.
 Gespeichert wird nur gültiges JSON mit einem Modell; die vorige Fassung bleibt als

@@ -1997,6 +1997,9 @@ Kern, den ein neuer Leser zuerst braucht — sie stehen deshalb zuerst.
   Zeilenumbrüchen und danach hart bei 1 000 Zeichen; `SpillReadCapability` kürzt einen
   Lesezugriff auf 12 000 Zeichen und sagt, wie es weitergeht. Gegenprobe ohne beides: 50 136
   Zeichen für eine Suche, mit beidem unter 2 000. Tests: `tests/test_spill.py`.
+- `chester/ui/data.py` · `download` (2026-12-05) — die Datei hinter einem Datensatz für
+  `/api/download`: nur Schlüssel aus der Cache-Liste, ein Einzeldatei-Format so, wie es liegt,
+  ein Shapefile als ZIP aus allen Teilen samt Herkunftsdatei. Tests: `tests/test_ui_download.py`.
 - `chester/ui/settings.py` (chester-ui, Phase UI.5) — der Einstellungsdialog, den das
   Dashboard hatte: `chester.json` als Text; geprüft (JSON-Objekt mit `model.model`, sonst
   baut kein Gateway einen Agenten), vorher nach `chester.json.bak-ui` gesichert, atomar

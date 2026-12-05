@@ -1,6 +1,6 @@
 [project]
 name = "chester-ui"
-version = "0.2.0"
+version = "0.3.0"
 description = "Chester-UI — the cache, its prompts and their relations as maps and tables"
 requires-python = ">=3.13"
 license = "MIT"

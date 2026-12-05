@@ -34,8 +34,8 @@
 > aktiver Entwicklung und ist ein experimentelles System, um Erfahrungen mit Geo-Agenten zu sammeln. Ergebnisse können fehlerhaft sein und sollten überprüft werden; verwende Chester **nicht** als produktives System.
 
 <p align="center">
-  <img src="./doc/img/hero.png" alt="Chester-Dashboard: eine Chat-Anfrage und die als Antwort eingebettete Karte" width="820">
-  <br><sub><em>Das Dashboard: eine natürlichsprachige Anfrage — und die fertige Karte direkt im Chat.</em></sub>
+  <img src="./doc/img/oberflaeche.png" alt="Chesters Oberfläche: links die Daten im Cache, in der Mitte der Chat mit einer Anfrage nach öffentlichen Stellplätzen in Regensburg, rechts die Karte mit dem Ergebnis" width="820">
+  <br><sub><em>Chesters Oberfläche: eine natürlichsprachige Anfrage in der Mitte, rechts das Ergebnis als Karte — links alles, was im Cache liegt.</em></sub>
 </p>
 
 ## Chester ist **Geo-AI-Agent**, der natürlichsprachige Geo-Anfragen in echte Landkarten verwandelt
@@ -63,7 +63,7 @@ vollständig (siehe [Voraussetzungen](#voraussetzungen)).
 
 ### Chester rendert interaktive Karten
 Ergebnisse werden zu interaktiven HTML-Karten — auch als wertklassifizierte
-Choroplethen — die das Dashboard direkt im Chat anzeigt.
+Choroplethen —, und Chesters Oberfläche zeigt sie neben dem Chat, ebenso als Tabelle.
 
 <p align="center">
   <img src="./doc/img/choropleth.png" alt="Wertklassifizierte Choroplethe, z. B. Bevölkerung pro Gemeinde" width="760">
@@ -76,7 +76,8 @@ bereits laufendes QGIS wird wiederverwendet. Setzt eine QGIS-Installation voraus
 
 ### Chester erstellt einfach 3D-Stadtmodelle
 Aus offenen LoD2-Modellen baut Chester CityJSON (reines Python, **kein Java**) und
-zeigt die echten Dächer im Browser (three.js) oder live in einer QGIS-3D-Ansicht.
+zeigt die echten Dächer im Browser (three.js), im 3D-Reiter seiner Oberfläche oder live in
+einer QGIS-3D-Ansicht.
 
 <p align="center">
   <img src="./doc/img/buildings-3d.png" alt="3D-Gebäude (LoD2) im Browser mit three.js" width="760">
@@ -237,13 +238,14 @@ herunter — wer sehr lange Ausgaben braucht, herauf.
 Das startet Chester und öffnet seine Oberfläche unter `http://127.0.0.1:8800` im Browser.
 In der Mitte chattest du mit Chester; links stehen alle Daten im Cache, getrennt nach Input
 (aus Connectoren) und Output (von Prompts berechnet), die Karten, die mehrere Daten
-bündeln, und die bisherigen Prompts; rechts siehst du das Gewählte als Karte, als Tabelle
-oder im Zusammenhang als Graph. Im Hintergrund laufen zwei Teile: das Agent-Backend (Port `:8000`) und die
-Oberfläche. `Strg-C` beendet beides; läuft das Backend schon, wird es mitbenutzt. Was die
+bündeln, und die bisherigen Prompts — jeder Datensatz lässt sich dort herunterladen; rechts
+siehst du das Gewählte als Karte, in 3D, als Tabelle oder im Zusammenhang als Graph. Im
+Hintergrund laufen zwei Teile: das Agent-Backend (Port `:8000`) und die Oberfläche. `Strg-C` beendet beides; läuft das Backend schon, wird es mitbenutzt. Was die
 Oberfläche alles zeigt: [`doc/oberflaeche.md`](./doc/oberflaeche.md).
 
 ```bash
 ./start.sh --code        # mit Chester-Code (auch --team)
+./start.sh --agent --code  # beide, um im Chat zwischen ihnen zu wechseln
 ./start.sh --dashboard   # das bisherige SelmaKit-Dashboard (:8501) statt der Oberfläche
 ./start.sh --no-open     # ohne den Browser zu öffnen
 uv run ui.py --open      # nur die Oberfläche — zum Ansehen des Caches braucht sie kein Backend

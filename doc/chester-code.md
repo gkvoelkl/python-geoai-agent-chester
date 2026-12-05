@@ -93,7 +93,9 @@ CHESTER_AGENT=code uv run testprompt.py buffer-schools-500m --fresh --judge
 nie vermischen.
 
 ```sh
-./start_code.sh          # Gateway (:8200) + Dashboard (:8701)
+./start.sh --code        # Gateway (:8200) + Chesters Oberfläche (:8800)
+./start.sh --agent --code  # beide, im Chat umschaltbar
+./start_code.sh          # Gateway (:8200) + SelmaKit-Dashboard (:8701)
 ./test_code.sh           # Test-Bench (:8702) — oder ./test.sh --code
 ```
 

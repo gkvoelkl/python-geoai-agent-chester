@@ -298,7 +298,8 @@ Empfehlung für `geodata_search` einen Scout-Auftrag improvisiert, der ins Leere
 
 ```
 uv run ask_team.py "…"    # CLI wie ask.py
-./start_team.sh           # Gateway :8100 + Dashboard :8601
+./start.sh --team         # Gateway :8100 + Chesters Oberfläche :8800
+./start_team.sh           # Gateway :8100 + SelmaKit-Dashboard :8601
 ./test_team.sh            # Test-Bench :8602
 ```
 
